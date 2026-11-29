@@ -6,7 +6,7 @@ import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.app.ApplicationContextService;
 import eu.isygoit.constants.LogConstants;
 import eu.isygoit.exception.*;
-import eu.isygoit.helper.FieldAccessorCache;
+import eu.isygoit.helper.FieldAccessorCacheHelper;
 import eu.isygoit.model.*;
 import eu.isygoit.model.jakarta.CancelableEntity;
 import lombok.extern.slf4j.Slf4j;
@@ -154,7 +154,7 @@ public abstract class CrudServiceUtils<I extends Serializable, T extends IIdAssi
      * @return {@code true} if at least one tracked field differs between the two entities
      */
     protected boolean hasDirtyField(T incoming, T original, Set<String> ignoredFields) {
-        for (FieldAccessorCache.FieldAccessor accessor : FieldAccessorCache.getAccessors(incoming.getClass())) {
+        for (FieldAccessorCacheHelper.FieldAccessor accessor : FieldAccessorCacheHelper.getAccessors(incoming.getClass())) {
             if (ignoredFields != null && ignoredFields.contains(accessor.name())) {
                 log.trace("Skipping ignored field '{}' during dirty check", accessor.name());
                 continue;

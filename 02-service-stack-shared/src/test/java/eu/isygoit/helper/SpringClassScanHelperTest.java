@@ -11,9 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("SpringClassScanner Tests")
-class SpringClassScannerTest {
+class SpringClassScanHelperTest {
 
-    private final SpringClassScanner scanner = new SpringClassScanner();
+    private final SpringClassScanHelper scanner = new SpringClassScanHelper();
 
     @Test
     @DisplayName("should find annotated classes")
@@ -22,7 +22,7 @@ class SpringClassScannerTest {
         Set<BeanDefinition> candidates = scanner.findAnnotatedClasses(Service.class, "eu.isygoit.helper");
 
         assertFalse(candidates.isEmpty(), "Should find at least SpringClassScanner itself");
-        assertTrue(candidates.stream().anyMatch(bd -> bd.getBeanClassName().equals(SpringClassScanner.class.getName())));
+        assertTrue(candidates.stream().anyMatch(bd -> bd.getBeanClassName().equals(SpringClassScanHelper.class.getName())));
     }
 
     @Test

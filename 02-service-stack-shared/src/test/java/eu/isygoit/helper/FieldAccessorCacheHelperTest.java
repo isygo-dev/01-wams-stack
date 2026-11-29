@@ -13,11 +13,11 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class FieldAccessorCacheTest {
+public class FieldAccessorCacheHelperTest {
 
     @Test
     public void testGetAccessors() {
-        List<FieldAccessorCache.FieldAccessor> accessors = FieldAccessorCache.getAccessors(SimpleEntity.class);
+        List<FieldAccessorCacheHelper.FieldAccessor> accessors = FieldAccessorCacheHelper.getAccessors(SimpleEntity.class);
         assertNotNull(accessors);
 
         // Should contain fields from SimpleEntity and BaseEntity
@@ -36,14 +36,14 @@ public class FieldAccessorCacheTest {
                 .age(30)
                 .build();
 
-        List<FieldAccessorCache.FieldAccessor> accessors = FieldAccessorCache.getAccessors(SimpleEntity.class);
+        List<FieldAccessorCacheHelper.FieldAccessor> accessors = FieldAccessorCacheHelper.getAccessors(SimpleEntity.class);
 
-        FieldAccessorCache.FieldAccessor nameAccessor = accessors.stream()
+        FieldAccessorCacheHelper.FieldAccessor nameAccessor = accessors.stream()
                 .filter(a -> a.name().equals("name"))
                 .findFirst().orElseThrow();
         assertEquals("John", nameAccessor.get(entity));
 
-        FieldAccessorCache.FieldAccessor idAccessor = accessors.stream()
+        FieldAccessorCacheHelper.FieldAccessor idAccessor = accessors.stream()
                 .filter(a -> a.name().equals("id"))
                 .findFirst().orElseThrow();
         assertEquals(1L, idAccessor.get(entity));
@@ -120,7 +120,7 @@ public class FieldAccessorCacheTest {
 
     // This method replicates the logic in CrudService and CrudTenantService
     private boolean hasDirtyField(Object incoming, Object original, Set<String> ignoredFields) {
-        for (FieldAccessorCache.FieldAccessor accessor : FieldAccessorCache.getAccessors(incoming.getClass())) {
+        for (FieldAccessorCacheHelper.FieldAccessor accessor : FieldAccessorCacheHelper.getAccessors(incoming.getClass())) {
             if (ignoredFields != null && ignoredFields.contains(accessor.name())) {
                 continue;
             }

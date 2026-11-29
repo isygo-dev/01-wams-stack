@@ -1,4 +1,4 @@
-package eu.isygoit.exception;
+package eu.isygoit.helper;
 /**
  * @author isygoit
  */
@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 /**
  * The type Email validator.
  */
-public class EmailValidatorImpl {
+public interface EmailHelper {
 
     /**
      * Validate boolean.

@@ -2,7 +2,7 @@ package eu.isygoit.exception.handler;
 
 import eu.isygoit.annotation.MsgLocale;
 import eu.isygoit.com.rest.controller.constants.CtrlConstants;
-import eu.isygoit.helper.SpringClassScanner;
+import eu.isygoit.helper.SpringClassScanHelper;
 import eu.isygoit.i18n.service.LocaleService;
 import jakarta.annotation.PostConstruct;
 import jakarta.persistence.*;
@@ -52,7 +52,7 @@ public class ControllerExceptionHandlerBuilder {
     @Autowired
     private Environment environment;
     @Autowired
-    private SpringClassScanner springClassScanner;
+    private SpringClassScanHelper springClassScanHelper;
     @Autowired(required = false)
     private LocaleService localeService;
 
@@ -187,7 +187,7 @@ public class ControllerExceptionHandlerBuilder {
     }
 
     private void processManagedException() {
-        Set<BeanDefinition> managedExceptionBeans = springClassScanner.findAnnotatedClasses(MsgLocale.class, "eu.isygoit.exception");
+        Set<BeanDefinition> managedExceptionBeans = springClassScanHelper.findAnnotatedClasses(MsgLocale.class, "eu.isygoit.exception");
 
         for (BeanDefinition exceptionBean : managedExceptionBeans) {
             try {

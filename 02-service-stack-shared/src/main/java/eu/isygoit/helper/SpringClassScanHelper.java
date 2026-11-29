@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 @Slf4j
-public class SpringClassScanner {
+public class SpringClassScanHelper {
 
     /**
      * Finds all classes in the specified package annotated with the provided annotation.

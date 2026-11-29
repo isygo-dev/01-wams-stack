@@ -16,7 +16,7 @@ import java.util.List;
  * This improves performance by avoiding repeated reflection calls and setAccessible(true).
  */
 @Slf4j
-public class FieldAccessorCache {
+public class FieldAccessorCacheHelper {
 
     private static final Cache<Class<?>, List<FieldAccessor>> CACHE = Caffeine.newBuilder()
             .build();
@@ -29,7 +29,7 @@ public class FieldAccessorCache {
      * @return a list of {@link FieldAccessor} for all non-static fields in the class hierarchy
      */
     public static List<FieldAccessor> getAccessors(Class<?> clazz) {
-        return CACHE.get(clazz, FieldAccessorCache::computeAccessors);
+        return CACHE.get(clazz, FieldAccessorCacheHelper::computeAccessors);
     }
 
     private static List<FieldAccessor> computeAccessors(Class<?> clazz) {
