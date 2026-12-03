@@ -424,7 +424,7 @@ public abstract class CrudTenantService<I extends Serializable,
     @Transactional(readOnly = true)
     public Optional<T> findByCode(String tenant, String code) {
         var jpaRepo = getTenantAssignableRepository();
-        if(jpaRepo instanceof JpaPagingAndSortingCodeAssignableRepository codeAssignableRepository) {
+        if (jpaRepo instanceof JpaPagingAndSortingCodeAssignableRepository codeAssignableRepository) {
             validateTenantNotNull(tenant);
             validateIdNotNull(code);
             log.info("Retrieving {} entity with code: {} for tenant: {}", this.getPersistentClass().getSimpleName(), code, tenant);
@@ -442,6 +442,7 @@ public abstract class CrudTenantService<I extends Serializable,
         log.error("findByCode is not supported for repository type: " + repository().getClass().getName());
         throw new UnsupportedOperationException("findByCode is not supported for this repository");
     }
+
     /**
      * Saves or updates an entity for a specific tenant.
      *
