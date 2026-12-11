@@ -54,7 +54,11 @@ public interface IEnumEmailTemplate {
         /**
          * Password expire template types.
          */
-        PASSWORD_EXPIRE_TEMPLATE("PASSWORD_EXPIRE_TEMPLATE");
+        PASSWORD_EXPIRE_TEMPLATE("PASSWORD_EXPIRE_TEMPLATE"),
+        /**
+         * Workforce schedule publication template types.
+         */
+        WORKFORCE_PUBLISHED_TEMPLATE("WORKFORCE_PUBLISHED_TEMPLATE");
 
         private final String meaning;
 
