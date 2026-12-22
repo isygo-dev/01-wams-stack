@@ -21,3 +21,10 @@ node_modules/
 **/bundles
 **/generated
 **/main/frontend
+
+**/package.json
+**/package-lock.json
+**/tsconfig.json
+**/types.d.ts
+**/vite.config.ts
+**/vite.generated.ts
