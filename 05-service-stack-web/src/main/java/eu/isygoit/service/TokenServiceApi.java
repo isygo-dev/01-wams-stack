@@ -39,8 +39,8 @@ public interface TokenServiceApi {
                     content = {@Content(mediaType = "application/json",
                             schema = @Schema(implementation = TokenResponseDto.class))})
     })
-    @PostMapping(path = "/public/builder")
-    // TBD secure by internal token/key
+    @PostMapping(path = "/builder")
+    // Reserved to trusted services: the KMS requires the X-KMS-BUILDER-KEY header.
     ResponseEntity<TokenResponseDto> buildToken(
             @RequestParam(name = RestApiConstants.TENANT_NAME) String tenant,
             @RequestParam(name = RestApiConstants.AUDIENCE) Set<String> audience,
