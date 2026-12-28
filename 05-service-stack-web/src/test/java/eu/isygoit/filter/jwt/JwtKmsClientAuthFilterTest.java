@@ -80,7 +80,7 @@ class JwtKmsClientAuthFilterTest {
     }
 
     @Test
-    @DisplayName("isTokenValid should return true when TokenServiceApi throws Exception (as per current implementation)")
+    @DisplayName("isTokenValid should throw TokenInvalidException when TokenServiceApi throws Exception")
     void testIsTokenValid_ServiceException() {
         String jwt = "token";
         String tenant = "tenant";
@@ -90,8 +90,8 @@ class JwtKmsClientAuthFilterTest {
         when(tokenService.isTokenValid(any(), any(), any(), any()))
                 .thenThrow(new RuntimeException("Remote call failed"));
 
-        // The current implementation logs the error but returns true
-        assertTrue(filter.isTokenValid(jwt, tenant, Set.of(application), userName));
+        // Fail closed: a token that cannot be checked is refused
+        assertThrows(TokenInvalidException.class, () -> filter.isTokenValid(jwt, tenant, Set.of(application), userName));
     }
 
     @Test

@@ -68,8 +68,9 @@ public abstract class JwtKmsClientAuthFilter extends AbstractJwtAuthFilter {
                 log.debug("Token validation call completed in {} ms for user: {}", duration, userIdentifier);
             }
 
-            // Check for valid response and body
-            if (Boolean.FALSE.equals(result.getBody())) {
+            // Fail closed: only an explicit "true" from a successful response accepts the token
+            if (result == null || !result.getStatusCode().is2xxSuccessful()
+                    || !Boolean.TRUE.equals(result.getBody())) {
                 log.warn("Token validation failed for user: {}, application: {}, tenant: {}",
                         userName, audience, tenant);
 
@@ -85,13 +86,10 @@ public abstract class JwtKmsClientAuthFilter extends AbstractJwtAuthFilter {
             // Rethrow TokenInvalidException without wrapping
             throw e;
         } catch (Exception e) {
-            // Log the exception but allow the request to proceed
-            // Consider if this is the desired behavior or if you should throw an exception
+            // A token that cannot be checked is refused
             log.error("Remote token api call failed for user: {}, application: {}, tenant: {}",
                     userName, audience, tenant, e);
-
-            // Uncomment to throw exception instead of continuing
-            // throw new TokenInvalidException("Token validation api unavailable", e);
+            throw new TokenInvalidException("Token validation api unavailable", e);
         }
 
         return true;
