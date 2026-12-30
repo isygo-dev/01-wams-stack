@@ -214,6 +214,24 @@ public class S3BucketApiService implements IAWSS3ApiService {
     }
 
     @Override
+    public InputStream getObjectStream(S3Config config, String bucketName, String objectName, String versionID) {
+        validateObjectParams(bucketName, objectName);
+        return executeWithRetry(() -> {
+            try {
+                GetObjectRequest.Builder requestBuilder = GetObjectRequest.builder()
+                        .bucket(bucketName)
+                        .key(objectName);
+                if (StringUtils.hasText(versionID)) {
+                    requestBuilder.versionId(versionID);
+                }
+                return getConnection(config).getObject(requestBuilder.build());
+            } catch (Exception e) {
+                throw new S3BuketException("Error retrieving object: " + objectName, e);
+            }
+        });
+    }
+
+    @Override
     public String getPresignedObjectUrl(S3Config config, String bucketName, String objectName) {
         return getPresignedObjectUrl(config, bucketName, objectName, S3PresignedUrlOptions.builder()
                 .method(S3PresignedUrlOptions.Method.GET)

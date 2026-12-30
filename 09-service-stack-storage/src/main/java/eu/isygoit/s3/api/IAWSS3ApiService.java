@@ -11,6 +11,8 @@ import software.amazon.awssdk.services.s3.model.Bucket;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.CompletedPart;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
@@ -81,6 +83,10 @@ public interface IAWSS3ApiService {
      * @return the byte [ ]
      */
     byte[] getObject(S3Config config, String bucketName, String objectName, String versionID);
+
+    default InputStream getObjectStream(S3Config config, String bucketName, String objectName, String versionID) {
+        return new ByteArrayInputStream(getObject(config, bucketName, objectName, versionID));
+    }
 
     /**
      * Gets presigned object url.

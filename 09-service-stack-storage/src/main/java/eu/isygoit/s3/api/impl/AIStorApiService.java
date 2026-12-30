@@ -185,6 +185,24 @@ public class AIStorApiService implements IAIStorApiService {
     }
 
     @Override
+    public InputStream getObjectStream(S3Config config, String bucketName, String objectName, String versionID) {
+        validateObjectParams(bucketName, objectName);
+        return executeWithRetry(() -> {
+            try {
+                GetObjectArgs.Builder args = GetObjectArgs.builder()
+                        .bucket(bucketName)
+                        .object(objectName);
+                if (StringUtils.hasText(versionID)) {
+                    args.versionId(versionID);
+                }
+                return getConnection(config).getObject(args.build());
+            } catch (Exception e) {
+                throw new AIStorS3BucketException("Error retrieving object: " + objectName, e);
+            }
+        });
+    }
+
+    @Override
     public String getPresignedObjectUrl(S3Config config, String bucketName, String objectName) {
         return getPresignedObjectUrl(config, bucketName, objectName, S3PresignedUrlOptions.builder()
                 .method(S3PresignedUrlOptions.Method.GET)

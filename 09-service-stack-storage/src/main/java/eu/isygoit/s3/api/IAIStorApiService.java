@@ -10,6 +10,8 @@ import io.minio.messages.Bucket;
 import io.minio.messages.DeleteObject;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
@@ -79,6 +81,10 @@ public interface IAIStorApiService {
      * @return the byte [ ]
      */
     byte[] getObject(S3Config config, String bucketName, String objectName, String versionID);
+
+    default InputStream getObjectStream(S3Config config, String bucketName, String objectName, String versionID) {
+        return new ByteArrayInputStream(getObject(config, bucketName, objectName, versionID));
+    }
 
     /**
      * Gets presigned object url.
