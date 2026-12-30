@@ -52,11 +52,11 @@ public interface ILinkedFileApi<D extends IFileUploadDto> {
             description = "Download linked file")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200",
-                    description = "Api executed successfully",
-                    content = {@Content(mediaType = "application/json",
-                            schema = @Schema(implementation = Resource.class))})
+                    description = "File content",
+                    content = {@Content(mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                            schema = @Schema(type = "string", format = "binary"))})
     })
-    @GetMapping(path = "/download", produces = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @GetMapping(path = "/download", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     ResponseEntity<Resource> download(
             @RequestParam(name = RestApiConstants.CODE) String code) throws IOException;
 
