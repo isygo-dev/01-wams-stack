@@ -92,18 +92,18 @@ pooling, and retry logic. Below is a detailed overview of each implemented file.
     - Throws `LakeFSObjectException` for error handling.
 - **Use Case**: Best for data versioning, reproducibility, and ML/AI workflows requiring Git-like control over data.
 
-### MinIOApiService.java
+### AIStorApiService.java
 
-- **Purpose**: Interfaces with MinIO, a high-performance, S3-compatible object storage system.
+- **Purpose**: Interfaces with AIStor, a high-performance, S3-compatible object storage system.
 - **Key Features**:
     - Supports bucket operations (create, delete, check existence, versioning).
     - Handles file operations (upload, retrieve, delete, presigned URLs) with tag support.
     - Retrieves objects by tags with AND/OR logical conditions.
     - Includes retry logic and connection pooling for tenant-specific clients.
 - **Implementation Details**:
-    - Uses the MinIO Java SDK (`MinioClient`) for optimized MinIO interactions.
+    - Uses the MinIO Java SDK (`MinioClient`) for S3-compatible AIStor interactions.
     - Supports versioning with explicit version ID handling in object operations.
-    - Validates inputs and throws `MinIoObjectException` for errors.
+    - Validates inputs and throws `AIStorS3BucketException` for errors.
     - Logs operations using SLF4J for debugging and monitoring.
 - **Use Case**: Perfect for cloud-native applications, AI/ML workloads, and high-throughput storage needs.
 
@@ -130,7 +130,7 @@ pooling, and retry logic. Below is a detailed overview of each implemented file.
     - Input validation ensures robust error handling for bucket/repository names, object names, and configurations.
     - Logging (via SLF4J) provides detailed operation tracking and error reporting.
 - **Differences**:
-    - `MinIOApiService` uses the MinIO SDK for optimized interactions, while Ceph, Garage, and OxiCloud use the AWS S3
+    - `AIStorApiService` uses the MinIO SDK for optimized interactions, while Ceph, Garage, and OxiCloud use the AWS S3
       SDK.
     - `CephApiService`, `GarageApiService`, and `OxiCloudApiService` are structurally similar, differing mainly in
       exception types.

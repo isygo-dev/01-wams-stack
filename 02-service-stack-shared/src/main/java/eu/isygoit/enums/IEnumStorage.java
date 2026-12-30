@@ -17,7 +17,7 @@ public interface IEnumStorage {
         /**
          * Minio storage types.
          */
-        MINIO_STORAGE("MinIO"),
+        AI_STOR_STORAGE("AiStor"),
         /**
          * Lakefs storage types.
          */

@@ -1,8 +1,8 @@
 package eu.isygoit.s3.api.impl;
 
 import eu.isygoit.enums.IEnumLogicalOperator;
-import eu.isygoit.exception.MinIoS3BucketException;
-import eu.isygoit.s3.api.IMinIOApiService;
+import eu.isygoit.exception.AIStorS3BucketException;
+import eu.isygoit.s3.api.IAIStorApiService;
 import eu.isygoit.s3.config.S3Config;
 import eu.isygoit.s3.object.FileStorage;
 import eu.isygoit.s3.object.MetaData;
@@ -23,38 +23,38 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * The type Min io api service.
+ * The AIStor S3 API service implementation.
  */
 @Slf4j
-public class MinIOApiService implements IMinIOApiService {
+public class AIStorApiService implements IAIStorApiService {
 
     private static final int MAX_RETRIES = 3;
     private static final int RETRY_DELAY_MS = 1000;
     private static final int DEFAULT_PRESIGNED_URL_EXPIRY_HOURS = 2;
 
-    private final Map<String, MinioClient> minIoMap;
+    private final Map<String, MinioClient> s3SdkClientMap;
 
     /**
-     * Instantiates a new Min io api service.
+     * Instantiates a new AIStor API service.
      *
-     * @param minIoMap the min io map
+     * @param s3SdkClientMap the S3 SDK client map
      */
-    public MinIOApiService(Map<String, MinioClient> minIoMap) {
-        this.minIoMap = minIoMap;
+    public AIStorApiService(Map<String, MinioClient> s3SdkClientMap) {
+        this.s3SdkClientMap = s3SdkClientMap;
     }
 
     @Override
     public MinioClient getConnection(S3Config config) {
         validateConfig(config);
-        return minIoMap.computeIfAbsent(config.getTenant(), k -> {
+        return s3SdkClientMap.computeIfAbsent(config.getTenant(), k -> {
             try {
                 return MinioClient.builder()
                         .endpoint(config.getUrl())
                         .credentials(config.getUserName(), config.getPassword())
                         .build();
             } catch (Exception e) {
-                log.error("Failed to create MinIO client for tenant: {}", config.getTenant(), e);
-                throw new MinIoS3BucketException("Failed to initialize MinIO client", e);
+                log.error("Failed to create AIStor client for tenant: {}", config.getTenant(), e);
+                throw new AIStorS3BucketException("Failed to initialize AIStor client", e);
             }
         });
     }
@@ -67,11 +67,11 @@ public class MinIOApiService implements IMinIOApiService {
                     .endpoint(config.getUrl())
                     .credentials(config.getUserName(), config.getPassword())
                     .build();
-            minIoMap.put(config.getTenant(), client);
-            log.info("Updated MinIO connection for tenant: {}", config.getTenant());
+            s3SdkClientMap.put(config.getTenant(), client);
+            log.info("Updated AIStor connection for tenant: {}", config.getTenant());
         } catch (Exception e) {
-            log.error("Failed to update MinIO connection for tenant: {}", config.getTenant(), e);
-            throw new MinIoS3BucketException("Failed to update MinIO connection", e);
+            log.error("Failed to update AIStor connection for tenant: {}", config.getTenant(), e);
+            throw new AIStorS3BucketException("Failed to update AIStor connection", e);
         }
     }
 
@@ -83,7 +83,7 @@ public class MinIOApiService implements IMinIOApiService {
                 MinioClient client = getConnection(config);
                 return client.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error checking bucket existence", e);
+                throw new AIStorS3BucketException("Error checking bucket existence", e);
             }
         });
     }
@@ -100,7 +100,7 @@ public class MinIOApiService implements IMinIOApiService {
                         SetBucketVersioningArgs.builder().bucket(bucketName).config(versionConfig).build());
                 log.info("Set versioning {} for bucket: {}", status ? "enabled" : "suspended", bucketName);
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error setting bucket versioning", e);
+                throw new AIStorS3BucketException("Error setting bucket versioning", e);
             }
             return null;
         });
@@ -117,7 +117,7 @@ public class MinIOApiService implements IMinIOApiService {
                     log.info("Created bucket: {}", bucketName);
                 }
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error creating bucket: " + bucketName, e);
+                throw new AIStorS3BucketException("Error creating bucket: " + bucketName, e);
             }
             return null;
         });
@@ -157,7 +157,7 @@ public class MinIOApiService implements IMinIOApiService {
                         .tags(tags.get())
                         .build();
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error uploading file: " + metaData.getObjectName(), e);
+                throw new AIStorS3BucketException("Error uploading file: " + metaData.getObjectName(), e);
             }
         });
     }
@@ -178,7 +178,7 @@ public class MinIOApiService implements IMinIOApiService {
                     return IOUtils.toByteArray(stream);
                 }
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error retrieving object: " + objectName, e);
+                throw new AIStorS3BucketException("Error retrieving object: " + objectName, e);
             }
         });
     }
@@ -196,7 +196,7 @@ public class MinIOApiService implements IMinIOApiService {
                         .expiry(DEFAULT_PRESIGNED_URL_EXPIRY_HOURS, TimeUnit.HOURS)
                         .build());
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error generating presigned URL for: " + objectName, e);
+                throw new AIStorS3BucketException("Error generating presigned URL for: " + objectName, e);
             }
         });
     }
@@ -213,7 +213,7 @@ public class MinIOApiService implements IMinIOApiService {
                         .build());
                 log.info("Deleted object: {} from bucket: {}", objectName, bucketName);
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error deleting object: " + objectName, e);
+                throw new AIStorS3BucketException("Error deleting object: " + objectName, e);
             }
             return null;
         });
@@ -252,7 +252,7 @@ public class MinIOApiService implements IMinIOApiService {
                 }
                 return listFileStorage;
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error retrieving objects by tags", e);
+                throw new AIStorS3BucketException("Error retrieving objects by tags", e);
             }
         });
     }
@@ -282,7 +282,7 @@ public class MinIOApiService implements IMinIOApiService {
                 }
                 return listFileStorage;
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error listing objects in bucket: " + bucketName, e);
+                throw new AIStorS3BucketException("Error listing objects in bucket: " + bucketName, e);
             }
         });
     }
@@ -303,7 +303,7 @@ public class MinIOApiService implements IMinIOApiService {
                         .build());
                 log.info("Updated tags for object: {} in bucket: {}", objectName, bucketName);
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error updating tags for object: " + objectName, e);
+                throw new AIStorS3BucketException("Error updating tags for object: " + objectName, e);
             }
             return null;
         });
@@ -326,11 +326,11 @@ public class MinIOApiService implements IMinIOApiService {
                 }
                 if (!errors.isEmpty()) {
                     log.error("Errors occurred while deleting objects: {}", errors);
-                    throw new MinIoS3BucketException("Failed to delete some objects");
+                    throw new AIStorS3BucketException("Failed to delete some objects");
                 }
                 log.info("Deleted {} objects from bucket: {}", objects.size(), bucketName);
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error deleting objects from bucket: " + bucketName, e);
+                throw new AIStorS3BucketException("Error deleting objects from bucket: " + bucketName, e);
             }
             return null;
         });
@@ -347,7 +347,7 @@ public class MinIOApiService implements IMinIOApiService {
                     log.info("Deleted bucket: {}", bucketName);
                 }
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error deleting bucket: " + bucketName, e);
+                throw new AIStorS3BucketException("Error deleting bucket: " + bucketName, e);
             }
             return null;
         });
@@ -363,7 +363,7 @@ public class MinIOApiService implements IMinIOApiService {
                 log.info("Retrieved {} buckets for tenant: {}", buckets.size(), config.getTenant());
                 return buckets;
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error listing buckets", e);
+                throw new AIStorS3BucketException("Error listing buckets", e);
             }
         });
     }
@@ -393,7 +393,7 @@ public class MinIOApiService implements IMinIOApiService {
                         .tags(tags.get())
                         .build();
             } catch (Exception e) {
-                throw new MinIoS3BucketException("Error retrieving metadata for object: " + objectName, e);
+                throw new AIStorS3BucketException("Error retrieving metadata for object: " + objectName, e);
             }
         });
     }
@@ -403,7 +403,7 @@ public class MinIOApiService implements IMinIOApiService {
         while (attempt < MAX_RETRIES) {
             try {
                 return operation.get();
-            } catch (MinIoS3BucketException e) {
+            } catch (AIStorS3BucketException e) {
                 attempt++;
                 if (attempt == MAX_RETRIES) {
                     throw e;
@@ -412,12 +412,12 @@ public class MinIOApiService implements IMinIOApiService {
                     Thread.sleep((long) RETRY_DELAY_MS * attempt);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
-                    throw new MinIoS3BucketException("Retry interrupted", ie);
+                    throw new AIStorS3BucketException("Retry interrupted", ie);
                 }
                 log.warn("Retrying operation, attempt {}/{}", attempt, MAX_RETRIES);
             }
         }
-        throw new MinIoS3BucketException("Operation failed after maximum retries");
+        throw new AIStorS3BucketException("Operation failed after maximum retries");
     }
 
     private void validateConfig(S3Config config) {
@@ -455,8 +455,8 @@ public class MinIOApiService implements IMinIOApiService {
          * Get t.
          *
          * @return the t
-         * @throws MinIoS3BucketException the min io s 3 bucket exception
+         * @throws AIStorS3BucketException the AIStor S3 bucket exception
          */
-        T get() throws MinIoS3BucketException;
+        T get() throws AIStorS3BucketException;
     }
 }

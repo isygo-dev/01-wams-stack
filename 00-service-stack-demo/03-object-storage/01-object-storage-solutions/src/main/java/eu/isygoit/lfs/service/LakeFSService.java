@@ -1,7 +1,7 @@
 package eu.isygoit.lfs.service;
 
 import eu.isygoit.lfs.api.impl.LakeFSApiService;
-import eu.isygoit.s3.api.IMinIOApiService;
+import eu.isygoit.s3.api.IAIStorApiService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -22,9 +22,9 @@ public class LakeFSService extends LakeFSApiService {
      * Instantiates a new Lake fs api service.
      *
      * @param lakeFSClientMap the lake fs client map
-     * @param minIOApiService the min io api service
+     * @param aiStorApiService the AIStor API service
      */
-    public LakeFSService(Map<String, RestTemplate> lakeFSClientMap, IMinIOApiService minIOApiService) {
-        super(lakeFSClientMap, minIOApiService);
+    public LakeFSService(Map<String, RestTemplate> lakeFSClientMap, IAIStorApiService aiStorApiService) {
+        super(lakeFSClientMap, aiStorApiService);
     }
 }

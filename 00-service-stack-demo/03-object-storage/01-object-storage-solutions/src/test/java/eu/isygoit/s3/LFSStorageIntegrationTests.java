@@ -42,8 +42,8 @@ public class LFSStorageIntegrationTests {
     private static final String ACCESS_KEY = "AKIAIOSFODNN7EXAMPLE";
     private static final String SECRET_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY";
     private static final String ENCRYPT_SECRET_KEY = "my-secure-secret-key-1234567890abcdef";
-    private static final String MINIO_ACCESS_KEY = "minioadmin";
-    private static final String MINIO_SECRET_KEY = "minioadmin";
+    private static final String AI_STOR_ACCESS_KEY = "minioadmin";
+    private static final String AI_STOR_SECRET_KEY = "minioadmin";
     private static final String DEFAULT_BRANCH = "main";
     private static final String TEST_FILE_NAME = "test.txt";
     private static final String TEST_FILE_CONTENT = "Hello";
@@ -56,8 +56,8 @@ public class LFSStorageIntegrationTests {
             .withNetwork(network)
             .withNetworkAliases("minio")
             .withExposedPorts(9000)
-            .withEnv("MINIO_ROOT_USER", MINIO_ACCESS_KEY)
-            .withEnv("MINIO_ROOT_PASSWORD", MINIO_SECRET_KEY)
+            .withEnv("AI_STOR_USER", AI_STOR_ACCESS_KEY)
+            .withEnv("AI_STOR_PASSWORD", AI_STOR_SECRET_KEY)
             .withCommand("server /data --console-address :9001")
             .waitingFor(Wait.forHttp("/minio/health/live").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(5)));
 
@@ -70,14 +70,14 @@ public class LFSStorageIntegrationTests {
             .withEnv("LAKEFS_AUTH_SECRET_ACCESS_KEY", SECRET_KEY)
             .withEnv("LAKEFS_AUTH_ENCRYPT_SECRET_KEY", ENCRYPT_SECRET_KEY)
             .withEnv("LAKEFS_BLOCKSTORE_TYPE", "s3")
-            .withEnv("LAKEFS_BLOCKSTORE_S3_ACCESS_KEY_ID", MINIO_ACCESS_KEY)
-            .withEnv("LAKEFS_BLOCKSTORE_S3_SECRET_ACCESS_KEY", MINIO_SECRET_KEY)
+            .withEnv("LAKEFS_BLOCKSTORE_S3_ACCESS_KEY_ID", AI_STOR_ACCESS_KEY)
+            .withEnv("LAKEFS_BLOCKSTORE_S3_SECRET_ACCESS_KEY", AI_STOR_SECRET_KEY)
             .withEnv("LAKEFS_BLOCKSTORE_S3_ENDPOINT", "http://minio:9000")
             .withEnv("LAKEFS_BLOCKSTORE_S3_REGION", "us-east-1")
             .withEnv("LAKEFS_BLOCKSTORE_S3_FORCE_PATH_STYLE", "true")
             .withEnv("AWS_EC2_METADATA_DISABLED", "true")
-            .withEnv("AWS_ACCESS_KEY_ID", MINIO_ACCESS_KEY)
-            .withEnv("AWS_SECRET_ACCESS_KEY", MINIO_SECRET_KEY)
+            .withEnv("AWS_ACCESS_KEY_ID", AI_STOR_ACCESS_KEY)
+            .withEnv("AWS_SECRET_ACCESS_KEY", AI_STOR_SECRET_KEY)
             .withEnv("AWS_REGION", "us-east-1")
             .withEnv("LAKEFS_DATABASE_TYPE", "mem")
             .withEnv("LAKEFS_STATS_ENABLED", "false")
@@ -163,8 +163,8 @@ public class LFSStorageIntegrationTests {
                 .s3Config(S3Config.builder()
                         .tenant(tenant)
                         .url("http://" + minioContainer.getHost() + ":" + minioContainer.getMappedPort(9000))
-                        .userName(MINIO_ACCESS_KEY)
-                        .password(MINIO_SECRET_KEY)
+                        .userName(AI_STOR_ACCESS_KEY)
+                        .password(AI_STOR_SECRET_KEY)
                         .region("us-east-1")
                         .build())
                 .build();

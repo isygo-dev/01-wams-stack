@@ -1,11 +1,11 @@
 package eu.isygoit.s3;
 
 import eu.isygoit.enums.IEnumLogicalOperator;
-import eu.isygoit.exception.MinIoS3BucketException;
+import eu.isygoit.exception.AIStorS3BucketException;
 import eu.isygoit.s3.config.S3Config;
 import eu.isygoit.s3.object.FileStorage;
 import eu.isygoit.s3.object.MetaData;
-import eu.isygoit.s3.service.MinIOService;
+import eu.isygoit.s3.service.AIStorService;
 import io.minio.GetBucketVersioningArgs;
 import io.minio.MinioClient;
 import io.minio.messages.Bucket;
@@ -37,17 +37,17 @@ import static org.junit.jupiter.api.Assertions.*;
 @AutoConfigureMockMvc
 @Testcontainers
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class MinIOStorageIntegrationTests {
+class AIStorStorageIntegrationTests {
 
     @Container
-    private static final MinIOContainer minioContainer = new MinIOContainer("minio/minio:latest")
+    private static final MinIOContainer aiStorContainer = new MinIOContainer("minio/minio:latest")
             .withUserName("testuser")
             .withPassword("testpassword");
     private static final String BUCKET_NAME = "test-bucket";
     private static final String OBJECT_NAME = "test-object.txt";
     private static final String TENANT = "test-tenant";
     @Autowired
-    private MinIOService minIOService;
+    private AIStorService aiStorService;
     private S3Config s3Config;
 
     /**
@@ -56,10 +56,10 @@ class MinIOStorageIntegrationTests {
      * @param registry the registry
      */
     @DynamicPropertySource
-    static void minioProperties(DynamicPropertyRegistry registry) {
-        registry.add("minio.url", minioContainer::getS3URL);
-        registry.add("minio.username", minioContainer::getUserName);
-        registry.add("minio.password", minioContainer::getPassword);
+    static void aiStorProperties(DynamicPropertyRegistry registry) {
+        registry.add("minio.url", aiStorContainer::getS3URL);
+        registry.add("minio.username", aiStorContainer::getUserName);
+        registry.add("minio.password", aiStorContainer::getPassword);
     }
 
     /**
@@ -69,9 +69,9 @@ class MinIOStorageIntegrationTests {
     void setUp() {
         s3Config = S3Config.builder()
                 .tenant(TENANT)
-                .url(minioContainer.getS3URL())
-                .userName(minioContainer.getUserName())
-                .password(minioContainer.getPassword())
+                .url(aiStorContainer.getS3URL())
+                .userName(aiStorContainer.getUserName())
+                .password(aiStorContainer.getPassword())
                 .build();
     }
 
@@ -81,8 +81,8 @@ class MinIOStorageIntegrationTests {
     @Test
     @Order(1)
     void testCreateAndCheckBucket() {
-        minIOService.makeBucket(s3Config, BUCKET_NAME);
-        assertTrue(minIOService.bucketExists(s3Config, BUCKET_NAME));
+        aiStorService.makeBucket(s3Config, BUCKET_NAME);
+        assertTrue(aiStorService.bucketExists(s3Config, BUCKET_NAME));
     }
 
     /**
@@ -91,10 +91,10 @@ class MinIOStorageIntegrationTests {
     @Test
     @Order(2)
     void testSetVersioning() {
-        minIOService.makeBucket(s3Config, BUCKET_NAME);
+        aiStorService.makeBucket(s3Config, BUCKET_NAME);
 
-        minIOService.setVersioningBucket(s3Config, BUCKET_NAME, true);
-        MinioClient client = minIOService.getConnection(s3Config);
+        aiStorService.setVersioningBucket(s3Config, BUCKET_NAME, true);
+        MinioClient client = aiStorService.getConnection(s3Config);
         try {
             VersioningConfiguration config = client.getBucketVersioning(
                     GetBucketVersioningArgs.builder().bucket(BUCKET_NAME).build());
@@ -103,7 +103,7 @@ class MinIOStorageIntegrationTests {
             fail("Failed to check versioning: " + e.getMessage());
         }
 
-        minIOService.setVersioningBucket(s3Config, BUCKET_NAME, false);
+        aiStorService.setVersioningBucket(s3Config, BUCKET_NAME, false);
         try {
             VersioningConfiguration config = client.getBucketVersioning(
                     GetBucketVersioningArgs.builder().bucket(BUCKET_NAME).build());
@@ -129,8 +129,8 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
-        minIOService.uploadFile(s3Config, metaData, file);
-        byte[] data = minIOService.getObject(s3Config, BUCKET_NAME, OBJECT_NAME, null);
+        aiStorService.uploadFile(s3Config, metaData, file);
+        byte[] data = aiStorService.getObject(s3Config, BUCKET_NAME, OBJECT_NAME, null);
         assertEquals("Test content", new String(data, StandardCharsets.UTF_8));
     }
 
@@ -150,8 +150,8 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
-        minIOService.uploadFile(s3Config, metaData, file);
-        String url = minIOService.getPresignedObjectUrl(s3Config, BUCKET_NAME, OBJECT_NAME);
+        aiStorService.uploadFile(s3Config, metaData, file);
+        String url = aiStorService.getPresignedObjectUrl(s3Config, BUCKET_NAME, OBJECT_NAME);
         assertNotNull(url);
         assertTrue(url.contains(OBJECT_NAME));
     }
@@ -173,10 +173,10 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(tags)
                 .build();
-        minIOService.uploadFile(s3Config, metaData, file);
+        aiStorService.uploadFile(s3Config, metaData, file);
 
         Map<String, String> searchTags = Map.of("type", "document");
-        List<FileStorage> results = minIOService.getObjectByTags(
+        List<FileStorage> results = aiStorService.getObjectByTags(
                 s3Config, BUCKET_NAME, searchTags, IEnumLogicalOperator.Types.AND);
         assertFalse(results.isEmpty());
         assertTrue(results.stream().anyMatch(f -> f.getObjectName().equals(OBJECT_NAME)));
@@ -198,11 +198,11 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
-        minIOService.uploadFile(s3Config, metaData, file);
+        aiStorService.uploadFile(s3Config, metaData, file);
 
-        minIOService.updateTags(s3Config, BUCKET_NAME, OBJECT_NAME, Map.of("updated", "yes"));
+        aiStorService.updateTags(s3Config, BUCKET_NAME, OBJECT_NAME, Map.of("updated", "yes"));
 
-        List<FileStorage> results = minIOService.getObjectByTags(
+        List<FileStorage> results = aiStorService.getObjectByTags(
                 s3Config, BUCKET_NAME, Map.of("updated", "yes"), IEnumLogicalOperator.Types.AND);
         assertFalse(results.isEmpty());
         assertTrue(results.stream().anyMatch(f -> f.getObjectName().equals(OBJECT_NAME)));
@@ -224,10 +224,10 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
-        minIOService.uploadFile(s3Config, metaData, file);
-        minIOService.deleteObject(s3Config, BUCKET_NAME, OBJECT_NAME);
-        assertThrows(MinIoS3BucketException.class, () ->
-                minIOService.getObject(s3Config, BUCKET_NAME, OBJECT_NAME, null));
+        aiStorService.uploadFile(s3Config, metaData, file);
+        aiStorService.deleteObject(s3Config, BUCKET_NAME, OBJECT_NAME);
+        assertThrows(AIStorS3BucketException.class, () ->
+                aiStorService.getObject(s3Config, BUCKET_NAME, OBJECT_NAME, null));
     }
 
     /**
@@ -247,7 +247,7 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
-        minIOService.uploadFile(s3Config, metaData1, f1);
+        aiStorService.uploadFile(s3Config, metaData1, f1);
 
         MetaData metaData2 = MetaData.builder()
                 .bucketName(BUCKET_NAME)
@@ -257,16 +257,16 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
-        minIOService.uploadFile(s3Config, metaData2, f2);
+        aiStorService.uploadFile(s3Config, metaData2, f2);
 
-        minIOService.deleteObjects(s3Config, BUCKET_NAME,
+        aiStorService.deleteObjects(s3Config, BUCKET_NAME,
                 List.of(new DeleteObject("file1.txt"),
                         new DeleteObject("file2.txt")));
 
-        assertThrows(MinIoS3BucketException.class, () ->
-                minIOService.getObject(s3Config, BUCKET_NAME, "file1.txt", null));
-        assertThrows(MinIoS3BucketException.class, () ->
-                minIOService.getObject(s3Config, BUCKET_NAME, "file2.txt", null));
+        assertThrows(AIStorS3BucketException.class, () ->
+                aiStorService.getObject(s3Config, BUCKET_NAME, "file1.txt", null));
+        assertThrows(AIStorS3BucketException.class, () ->
+                aiStorService.getObject(s3Config, BUCKET_NAME, "file2.txt", null));
     }
 
     /**
@@ -275,7 +275,7 @@ class MinIOStorageIntegrationTests {
     @Test
     @Order(9)
     void testListBuckets() {
-        List<Bucket> buckets = minIOService.getBuckets(s3Config);
+        List<Bucket> buckets = aiStorService.getBuckets(s3Config);
         assertFalse(buckets.isEmpty());
         assertTrue(buckets.stream().anyMatch(b -> b.name().equals(BUCKET_NAME)));
     }
@@ -286,9 +286,9 @@ class MinIOStorageIntegrationTests {
     @Test
     @Order(10)
     void testDeleteBucket() {
-        minIOService.makeBucket(s3Config, "bucket-delete");
-        minIOService.deleteBucket(s3Config, "bucket-delete");
-        assertFalse(minIOService.bucketExists(s3Config, "bucket-delete"));
+        aiStorService.makeBucket(s3Config, "bucket-delete");
+        aiStorService.deleteBucket(s3Config, "bucket-delete");
+        assertFalse(aiStorService.bucketExists(s3Config, "bucket-delete"));
     }
 
     /**
@@ -298,7 +298,7 @@ class MinIOStorageIntegrationTests {
     @Order(11)
     void testInvalidConfig() {
         S3Config invalid = new S3Config();
-        assertThrows(IllegalArgumentException.class, () -> minIOService.getConnection(invalid));
+        assertThrows(IllegalArgumentException.class, () -> aiStorService.getConnection(invalid));
     }
 
     /**
@@ -307,7 +307,7 @@ class MinIOStorageIntegrationTests {
     @Test
     @Order(12)
     void testInvalidBucketName() {
-        assertThrows(IllegalArgumentException.class, () -> minIOService.bucketExists(s3Config, ""));
+        assertThrows(IllegalArgumentException.class, () -> aiStorService.bucketExists(s3Config, ""));
     }
 
     /**
@@ -317,7 +317,7 @@ class MinIOStorageIntegrationTests {
     @Order(13)
     void testInvalidObjectName() {
         assertThrows(IllegalArgumentException.class,
-                () -> minIOService.getObject(s3Config, BUCKET_NAME, "", null));
+                () -> aiStorService.getObject(s3Config, BUCKET_NAME, "", null));
     }
 
     /**
@@ -333,7 +333,7 @@ class MinIOStorageIntegrationTests {
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
         assertThrows(IllegalArgumentException.class,
-                () -> minIOService.uploadFile(s3Config, metaData, null));
+                () -> aiStorService.uploadFile(s3Config, metaData, null));
     }
 
     /**
@@ -342,7 +342,7 @@ class MinIOStorageIntegrationTests {
     @Test
     @Order(15)
     void testUpdateConnection() {
-        assertDoesNotThrow(() -> minIOService.updateConnection(s3Config));
+        assertDoesNotThrow(() -> aiStorService.updateConnection(s3Config));
     }
 
     /**
@@ -364,8 +364,8 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
-        minIOService.uploadFile(s3Config, metaData, file);
-        byte[] retrieved = minIOService.getObject(s3Config, BUCKET_NAME, objectPath + objectName, null);
+        aiStorService.uploadFile(s3Config, metaData, file);
+        byte[] retrieved = aiStorService.getObject(s3Config, BUCKET_NAME, objectPath + objectName, null);
         assertEquals("Path content", new String(retrieved));
     }
 
@@ -384,8 +384,8 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
-        minIOService.uploadFile(s3Config, metaData, file);
-        List<FileStorage> files = minIOService.getObjects(s3Config, BUCKET_NAME);
+        aiStorService.uploadFile(s3Config, metaData, file);
+        List<FileStorage> files = aiStorService.getObjects(s3Config, BUCKET_NAME);
         assertTrue(files.stream().anyMatch(f -> f.getObjectName().equals("list.txt")));
     }
 
@@ -405,8 +405,8 @@ class MinIOStorageIntegrationTests {
                 .etag("etag123")
                 .tags(Map.of("key1", "value1", "key2", "value2"))
                 .build();
-        minIOService.uploadFile(s3Config, metaData, file);
+        aiStorService.uploadFile(s3Config, metaData, file);
         assertDoesNotThrow(() ->
-                minIOService.getObject(s3Config, BUCKET_NAME, OBJECT_NAME, ""));
+                aiStorService.getObject(s3Config, BUCKET_NAME, OBJECT_NAME, ""));
     }
 }

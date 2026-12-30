@@ -23,7 +23,7 @@ class StorageFactoryServiceTest {
     private StorageFactoryService storageFactoryService;
 
     @Mock
-    private IObjectStorageService minioService;
+    private IObjectStorageService aiStorService;
 
     @Mock
     private IObjectStorageService lakefsService;
@@ -32,14 +32,14 @@ class StorageFactoryServiceTest {
     void testGetService_Minio() {
         // Arrange
         String beanName = "MinIOStorageService";
-        when(beanFactory.getBean(beanName, IObjectStorageService.class)).thenReturn(minioService);
+        when(beanFactory.getBean(beanName, IObjectStorageService.class)).thenReturn(aiStorService);
 
         // Act
-        IObjectStorageService result = storageFactoryService.getService(IEnumStorage.Types.MINIO_STORAGE);
+        IObjectStorageService result = storageFactoryService.getService(IEnumStorage.Types.AI_STOR_STORAGE);
 
         // Assert
         assertNotNull(result);
-        assertEquals(minioService, result);
+        assertEquals(aiStorService, result);
         verify(beanFactory, times(1)).getBean(beanName, IObjectStorageService.class);
     }
 

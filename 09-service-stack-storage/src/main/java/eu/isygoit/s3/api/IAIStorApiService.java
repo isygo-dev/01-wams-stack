@@ -13,9 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The interface Min io api service.
+ * The AIStor S3 API service.
  */
-public interface IMinIOApiService {
+public interface IAIStorApiService {
     /**
      * Gets connection.
      *

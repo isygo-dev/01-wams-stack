@@ -1,6 +1,6 @@
 package eu.isygoit.s3.service;
 
-import eu.isygoit.s3.api.impl.MinIOApiService;
+import eu.isygoit.s3.api.impl.AIStorApiService;
 import io.minio.MinioClient;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,20 +10,20 @@ import org.springframework.stereotype.Service;
 import java.util.Map;
 
 /**
- * The type Min io service.
+ * The type AIStor service.
  */
 @Slf4j
 @Profile("MinIO")
 @Service
-public class MinIOService extends MinIOApiService {
+public class AIStorService extends AIStorApiService {
 
     /**
-     * Instantiates a new Min io service.
+     * Instantiates a new AIStor service.
      *
-     * @param minIoMap the min io map
+     * @param s3SdkClientMap the S3 SDK client map
      */
     @Autowired
-    public MinIOService(Map<String, MinioClient> minIoMap) {
-        super(minIoMap);
+    public AIStorService(Map<String, MinioClient> s3SdkClientMap) {
+        super(s3SdkClientMap);
     }
 }

@@ -4,7 +4,7 @@ import eu.isygoit.enums.IEnumLogicalOperator;
 import eu.isygoit.exception.LakeFSException;
 import eu.isygoit.lfs.api.ILakeFSApiService;
 import eu.isygoit.lfs.config.LFSConfig;
-import eu.isygoit.s3.api.IMinIOApiService;
+import eu.isygoit.s3.api.IAIStorApiService;
 import eu.isygoit.s3.object.FileStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ByteArrayResource;
@@ -42,17 +42,17 @@ public class LakeFSApiService implements ILakeFSApiService {
     private static final int DEFAULT_PAGINATION_LIMIT = 100;
 
     private final Map<String, RestTemplate> lakeFSClientMap;
-    private final IMinIOApiService minIOApiService;
+    private final IAIStorApiService aiStorApiService;
 
     /**
      * Instantiates a new Lake fs api service.
      *
      * @param lakeFSClientMap the lake fs client map
-     * @param minIOApiService the min io api service
+     * @param aiStorApiService the AIStor API service
      */
-    public LakeFSApiService(Map<String, RestTemplate> lakeFSClientMap, IMinIOApiService minIOApiService) {
+    public LakeFSApiService(Map<String, RestTemplate> lakeFSClientMap, IAIStorApiService aiStorApiService) {
         this.lakeFSClientMap = lakeFSClientMap;
-        this.minIOApiService = minIOApiService;
+        this.aiStorApiService = aiStorApiService;
     }
 
     private static void validateStorageNamespace(String storageNamespace) {
@@ -189,8 +189,8 @@ public class LakeFSApiService implements ILakeFSApiService {
             try {
                 if (config.getS3Config() != null) {
                     // Use S3 storage
-                    if (!minIOApiService.bucketExists(config.getS3Config(), storageNamespace)) {
-                        minIOApiService.makeBucket(config.getS3Config(), storageNamespace);
+                    if (!aiStorApiService.bucketExists(config.getS3Config(), storageNamespace)) {
+                        aiStorApiService.makeBucket(config.getS3Config(), storageNamespace);
                     }
                 }
 

@@ -1,7 +1,7 @@
 package eu.isygoit.lfs.api.impl;
 
 import eu.isygoit.lfs.config.LFSConfig;
-import eu.isygoit.s3.api.IMinIOApiService;
+import eu.isygoit.s3.api.IAIStorApiService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,11 +21,11 @@ class LakeFSApiServiceTest {
     private final Map<String, RestTemplate> lakeFSClientMap = new HashMap<>();
     private LakeFSApiService lakeFSApiService;
     @Mock
-    private IMinIOApiService minIOApiService;
+    private IAIStorApiService aiStorApiService;
 
     @BeforeEach
     void setUp() {
-        lakeFSApiService = new LakeFSApiService(lakeFSClientMap, minIOApiService);
+        lakeFSApiService = new LakeFSApiService(lakeFSClientMap, aiStorApiService);
     }
 
     @Test

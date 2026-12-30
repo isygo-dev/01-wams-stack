@@ -17,12 +17,12 @@ import java.util.Map;
 public class S3Configuration {
 
     /**
-     * Min io map map.
+     * S3 SDK client map.
      *
-     * @return the map
+     * @return the S3 SDK client map
      */
     @Bean
-    public Map<String, MinioClient> minIoMap() {
+    public Map<String, MinioClient> s3SdkClientMap() {
         return new HashMap<>();
     }
 
