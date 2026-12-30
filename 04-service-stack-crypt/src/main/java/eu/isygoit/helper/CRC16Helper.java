@@ -1,28 +1,17 @@
 package eu.isygoit.helper;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.util.HexFormat;
 import java.util.Optional;
-import java.util.stream.IntStream;
 
 /**
  * Utility class for calculating CRC-16 checksums.
  * Uses the standard CRC-16-CCITT algorithm (polynomial: 0x1021).
  */
-public interface CRC16Helper {
+public final class CRC16Helper {
 
-    Logger logger = LoggerFactory.getLogger(CRC16Helper.class);
-
-    // CRC-16 standard polynomial (CCITT)
-    public static final int POLYNOMIAL = 0x1021;
-
-    // Initial CRC value (commonly set to 0x0000)
-    public static final int INITIAL_VALUE = 0x0000;
+    private CRC16Helper() {
+    }
 
     /**
      * Computes the CRC-16 checksum of a byte array.
@@ -31,51 +20,19 @@ public interface CRC16Helper {
      * @return The computed CRC-16 checksum.
      */
     public static long calculate(byte[] bytes) {
-        logger.info("Calculating CRC-16 for {} bytes", bytes.length);
-
-        // Initialize CRC value
-        var crc = INITIAL_VALUE;
-
-        // Process each byte in the input array
-        for (var b : bytes) {
-            // Process each bit (8 bits per byte)
-            crc = IntStream.range(0, 8).reduce(crc, (c, i) -> {
-                var bit = ((b >> (7 - i)) & 1) == 1;  // Extract the current bit
-                var c15 = ((c >> 15) & 1) == 1;      // Extract the MSB of CRC
-                return ((c << 1) ^ (c15 ^ bit ? POLYNOMIAL : 0)) & 0xFFFF;
-            });
-        }
-
-        logger.info("CRC-16 calculation complete: {}", toHex(crc));
-        return crc;
+        return CRC16CRC32Helper.calculateCrc16(bytes);
     }
 
     /**
      * Computes the CRC-16 checksum of a file.
-     * Logs an error if the file cannot be read.
+     * Returns an empty result if the file cannot be read.
      *
      * @param inputFile The file to process.
      * @return Optional containing the CRC-16 checksum, or empty if an error occurs.
      */
     public static Optional<Long> calculate(File inputFile) {
-        if (inputFile == null || !inputFile.exists()) {
-            logger.error("File not found: {}", inputFile);
-            return Optional.empty();
-        }
-
-        logger.info("Reading file: {}", inputFile.getAbsolutePath());
-
-        return Optional.ofNullable(inputFile)
-                .map(file -> {
-                    try {
-                        var bytes = Files.readAllBytes(file.toPath());
-                        logger.info("File read successfully ({} bytes)", bytes.length);
-                        return calculate(bytes);
-                    } catch (IOException e) {
-                        logger.error("Failed to read file: {}", file.getAbsolutePath(), e);
-                        return null;
-                    }
-                });
+        return CRC16CRC32Helper.calculate(inputFile, true, false)
+                .map(CRC16CRC32Helper.Checksums::crc16);
     }
 
     /**
