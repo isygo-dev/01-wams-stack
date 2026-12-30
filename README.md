@@ -47,7 +47,7 @@
 ├── 06-service-stack-quartz/        # Distributed job scheduling via Quartz
 ├── 07-service-stack-cassandra/     # Spring Data Cassandra integration
 ├── 08-service-stack-multitenancy/  # Multi-tenancy: discriminator, schema, database, GDM
-├── 09-service-stack-storage/       # Object storage: MinIO, AWS S3, LakeFS
+├── 09-service-stack-storage/       # Object storage: MinIO and S3-compatible APIs
 └── 00-service-stack-demo/          # POC applications (never published)
     ├── 01-multitenancy/            # Four tenancy strategy demos
     ├── 02-jpa-patterns/            # JSONB columns, timeline/audit patterns
@@ -181,7 +181,7 @@ Then add only the modules your service needs — no `<version>` tags required:
         <artifactId>service-stack-multitenancy</artifactId>
     </dependency>
 
-    <!-- Object storage: MinIO / AWS S3 / LakeFS -->
+    <!-- Object storage: MinIO / AWS S3-compatible providers -->
     <dependency>
         <groupId>eu.isygo-it.services</groupId>
         <artifactId>service-stack-storage</artifactId>
@@ -272,7 +272,6 @@ Provider-agnostic object storage abstraction with three pluggable backends:
 |---------|-------------------------------------|-----------------------------------|
 | MinIO   | `io.minio:minio:8.5.17`             | Self-hosted S3-compatible storage |
 | AWS S3  | `software.amazon.awssdk:s3:2.30.31` | Cloud object storage              |
-| LakeFS  | `io.lakefs:sdk:1.52.0`              | Git-like versioned data lake      |
 
 Backend selected via `isygo.storage.provider` configuration property.
 
@@ -291,7 +290,7 @@ They are never published to GitHub Packages.
 | `poc-multitenancy-gdm`           | Per-entity-type isolation strategy selection                             |
 | `poc-json-based-data-pattern`    | JSONB columns, `@JdbcTypeCode(SqlTypes.JSON)`, GIN indexes               |
 | `poc-timeline-events`            | Audit trail, event sourcing lite, soft-delete with effective dating      |
-| `poc-object-storage-solutions`   | MinIO / S3 / LakeFS unified API comparison                               |
+| `poc-object-storage-solutions`   | MinIO / S3-compatible storage API comparison                              |
 | `poc-file-image-storage`         | Multi-tenant file upload, streaming download, presigned URLs             |
 | `poc-open-ai-apis`               | Ollama/OpenAI REST client, PDF text extraction via PDFBox 3.x            |
 | `poc-producer-consumer`          | Spring Kafka producer/consumer, dead-letter topics, Testcontainers Kafka |

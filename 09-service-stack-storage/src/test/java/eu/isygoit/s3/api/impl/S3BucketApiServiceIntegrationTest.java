@@ -34,7 +34,7 @@ class S3BucketApiServiceIntegrationTest {
         s3BucketApiService = new S3BucketApiService(s3ClientMap);
         s3Config = S3Config.builder()
                 .tenant("test-tenant-s3")
-                .type(IEnumStorage.Types.AI_STOR_STORAGE)
+                .type(IEnumStorage.Types.AISTOR)
                 .userName(minioContainer.getUserName())
                 .password(minioContainer.getPassword())
                 .url(minioContainer.getS3URL())

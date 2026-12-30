@@ -6,6 +6,7 @@ import eu.isygoit.s3.api.IAIStorApiService;
 import eu.isygoit.s3.config.S3Config;
 import eu.isygoit.s3.object.FileStorage;
 import eu.isygoit.s3.object.MetaData;
+import eu.isygoit.s3.object.S3PresignedUrlOptions;
 import io.minio.*;
 import io.minio.http.Method;
 import io.minio.messages.*;
@@ -185,20 +186,72 @@ public class AIStorApiService implements IAIStorApiService {
 
     @Override
     public String getPresignedObjectUrl(S3Config config, String bucketName, String objectName) {
+        return getPresignedObjectUrl(config, bucketName, objectName, S3PresignedUrlOptions.builder()
+                .method(S3PresignedUrlOptions.Method.GET)
+                .expirationSeconds(TimeUnit.HOURS.toSeconds(DEFAULT_PRESIGNED_URL_EXPIRY_HOURS))
+                .build());
+    }
+
+    @Override
+    public String getPresignedObjectUrl(S3Config config, String bucketName, String objectName,
+                                        S3PresignedUrlOptions options) {
         validateObjectParams(bucketName, objectName);
+        validatePresignedUrlOptions(options);
         return executeWithRetry(() -> {
             try {
                 MinioClient client = getConnection(config);
-                return client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
-                        .method(Method.GET)
+                GetPresignedObjectUrlArgs.Builder request = GetPresignedObjectUrlArgs.builder()
+                        .method(Method.valueOf(options.getMethod().name()))
                         .bucket(bucketName)
                         .object(objectName)
-                        .expiry(DEFAULT_PRESIGNED_URL_EXPIRY_HOURS, TimeUnit.HOURS)
-                        .build());
+                        .expiry(Math.toIntExact(options.getExpirationSeconds()), TimeUnit.SECONDS);
+                if (StringUtils.hasText(options.getVersionId())) {
+                    request.versionId(options.getVersionId());
+                }
+                Map<String, String> headers = new java.util.LinkedHashMap<>();
+                if (StringUtils.hasText(options.getContentType())) {
+                    headers.put("Content-Type", options.getContentType());
+                }
+                if (!headers.isEmpty()) {
+                    request.extraHeaders(headers);
+                }
+                Map<String, String> query = new java.util.LinkedHashMap<>();
+                if (StringUtils.hasText(options.getResponseContentType())) {
+                    query.put("response-content-type", options.getResponseContentType());
+                }
+                if (StringUtils.hasText(options.getResponseContentDisposition())) {
+                    query.put("response-content-disposition", options.getResponseContentDisposition());
+                }
+                if (!query.isEmpty()) {
+                    request.extraQueryParams(query);
+                }
+                return client.getPresignedObjectUrl(request.build());
             } catch (Exception e) {
                 throw new AIStorS3BucketException("Error generating presigned URL for: " + objectName, e);
             }
         });
+    }
+
+    private void validatePresignedUrlOptions(S3PresignedUrlOptions options) {
+        if (options == null || options.getMethod() == null) {
+            throw new IllegalArgumentException("AIStor presigned URL options and method are required");
+        }
+        if (options.getExpirationSeconds() < 1 || options.getExpirationSeconds() > 604_800L) {
+            throw new IllegalArgumentException("AIStor presigned URL expiration must be between 1 and 604800 seconds");
+        }
+        if (options.getMethod() != S3PresignedUrlOptions.Method.PUT
+                && StringUtils.hasText(options.getContentType())) {
+            throw new IllegalArgumentException("Content type is only valid for presigned PUT URLs");
+        }
+        if (options.getMethod() != S3PresignedUrlOptions.Method.GET
+                && (StringUtils.hasText(options.getResponseContentType())
+                || StringUtils.hasText(options.getResponseContentDisposition()))) {
+            throw new IllegalArgumentException("Response overrides are only valid for presigned GET URLs");
+        }
+        if (options.getMethod() == S3PresignedUrlOptions.Method.PUT
+                && StringUtils.hasText(options.getVersionId())) {
+            throw new IllegalArgumentException("A version ID cannot be specified for presigned PUT URLs");
+        }
     }
 
     @Override

@@ -68,7 +68,6 @@
         <!-- Storage -->
         <minio.version>8.5.17</minio.version>
         <aws-sdk.version>2.31.78</aws-sdk.version>
-        <lakefs.version>1.52.0</lakefs.version>
 
         <!-- Security -->
         <jasypt-spring-boot.version>3.0.5</jasypt-spring-boot.version>
@@ -295,11 +294,6 @@
                 <version>${aws-sdk.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>io.lakefs</groupId>
-                <artifactId>sdk</artifactId>
-                <version>${lakefs.version}</version>
             </dependency>
 
         </dependencies>

@@ -15,7 +15,7 @@
     <packaging>jar</packaging>
 
     <name>Service Stack - Storage</name>
-    <description>Storage abstractions — MinIO, AWS S3 and LakeFS integration</description>
+    <description>Storage abstractions — MinIO and S3-compatible storage integration</description>
 
     <organization>
         <name>isygo-it-services</name>
@@ -54,14 +54,6 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>apache-client</artifactId>
-        </dependency>
-
-        <!-- LakeFS SDK (optional) — heavy client only for data-lake versioning.
-             Services only needing MinIO/S3 don't pull this in.            -->
-        <dependency>
-            <groupId>io.lakefs</groupId>
-            <artifactId>sdk</artifactId>
-            <optional>true</optional>
         </dependency>
 
         <!-- Jakarta Servlet API (provided) -->

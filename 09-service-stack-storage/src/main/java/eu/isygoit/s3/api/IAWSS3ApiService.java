@@ -4,10 +4,12 @@ import eu.isygoit.enums.IEnumLogicalOperator;
 import eu.isygoit.s3.config.S3Config;
 import eu.isygoit.s3.object.FileStorage;
 import eu.isygoit.s3.object.MetaData;
+import eu.isygoit.s3.object.S3PresignedUrlOptions;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Bucket;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.CompletedPart;
 
 import java.util.List;
 import java.util.Map;
@@ -89,6 +91,28 @@ public interface IAWSS3ApiService {
      * @return the presigned object url
      */
     String getPresignedObjectUrl(S3Config config, String bucketName, String objectName);
+
+    /**
+     * Gets an S3-compatible presigned object URL with explicit method and expiry options.
+     *
+     * @param config     the storage configuration
+     * @param bucketName the bucket name
+     * @param objectName the object name
+     * @param options    the presigned URL options
+     * @return the presigned object URL
+     */
+    String getPresignedObjectUrl(S3Config config, String bucketName, String objectName,
+                                 S3PresignedUrlOptions options);
+
+    String initiateMultipartUpload(S3Config config, String bucketName, String objectName);
+
+    String getPresignedUploadPartUrl(S3Config config, String bucketName, String objectName,
+                                     String uploadId, int partNumber, long expirationSeconds);
+
+    void completeMultipartUpload(S3Config config, String bucketName, String objectName,
+                                 String uploadId, List<CompletedPart> parts);
+
+    void abortMultipartUpload(S3Config config, String bucketName, String objectName, String uploadId);
 
     /**
      * Delete object.

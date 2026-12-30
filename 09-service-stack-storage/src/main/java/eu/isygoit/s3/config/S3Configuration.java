@@ -6,8 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.services.s3.S3Client;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 /**
@@ -23,7 +23,7 @@ public class S3Configuration {
      */
     @Bean
     public Map<String, MinioClient> s3SdkClientMap() {
-        return new HashMap<>();
+        return new ConcurrentHashMap<>();
     }
 
     /**
@@ -33,6 +33,6 @@ public class S3Configuration {
      */
     @Bean
     public Map<String, S3Client> s3ClientMap() {
-        return new HashMap<>();
+        return new ConcurrentHashMap<>();
     }
 }

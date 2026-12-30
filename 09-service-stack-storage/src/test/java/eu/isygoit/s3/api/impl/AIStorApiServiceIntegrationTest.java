@@ -33,7 +33,7 @@ class AIStorApiServiceIntegrationTest {
         aiStorApiService = new AIStorApiService(s3SdkClientMap);
         s3Config = S3Config.builder()
                 .tenant("test-tenant")
-                .type(IEnumStorage.Types.AI_STOR_STORAGE)
+                .type(IEnumStorage.Types.AISTOR)
                 .userName(aiStorContainer.getUserName())
                 .password(aiStorContainer.getPassword())
                 .url(aiStorContainer.getS3URL())

@@ -8,28 +8,48 @@ public interface IEnumStorage {
     /**
      * The constant STR_ENUM_SIZE.
      */
-    int STR_ENUM_SIZE = 16;
+    int STR_ENUM_SIZE = 32;
 
     /**
      * The enum Types.
      */
     enum Types implements IEnum {
         /**
-         * Minio storage types.
+         * AIStor storage types.
          */
-        AI_STOR_STORAGE("AiStor"),
+        AISTOR("AiStor"),
         /**
-         * Lakefs storage types.
+         * Garage storage types.
          */
-        LAKEFS_STORAGE("LakeFS"),
+        GARAGE("Garage"),
+        /**
+         * SeaweedFS storage types.
+         */
+        SEAWEEDFS("SeaweedFS"),
         /**
          * Ceph storage types.
          */
-        CEPH_STORAGE("Ceph"),
+        CEPH("Ceph"),
         /**
-         * Openio storage types.
+         * Google Cloud Storage types.
          */
-        OPENIO_STORAGE("OpenIO");
+        GCS("GCS"),
+        /**
+         * Amazon S3 storage types.
+         */
+        AMAZON_S3("AmazonS3"),
+        /**
+         * IBM Cloud Object Storage types.
+         */
+        IBM_COS("IBMCOS"),
+        /**
+         * Azure Blob Storage types.
+         */
+        AZURE_BLOB("AzureBlob"),
+        /**
+         * Azure Stack Hub Blob Storage types.
+         */
+        AZURE_STACK("AzureStack");
 
         private final String meaning;
 

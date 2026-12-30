@@ -23,4 +23,6 @@ public class S3Config {
     private String url;
     private String namespace;
     private String region;
+    private String defaultRegion;
+    private Boolean forcePathStyle;
 }

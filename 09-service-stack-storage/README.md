@@ -1,9 +1,8 @@
 # S3-Compatible and Data Versioning Storage Solutions
 
 This repository contains Java service implementations for interacting with S3-compatible object storage systems (Ceph,
-Garage, MinIO, OxiCloud) and a data versioning platform (LakeFS). Below is a table of the top 10 open-source
-S3-compatible storage solutions, followed by a separate section for LakeFS, which uses a distinct Git-like interface for
-data versioning. The implemented service files are described in detail afterward.
+Garage, MinIO and OxiCloud). Below is a table of open-source S3-compatible storage solutions and the implemented
+service files.
 
 ## Top 10 Open-Source S3-Compatible Storage Solutions
 
@@ -16,7 +15,7 @@ scalability, and community adoption.
 | **MinIO**      | High-performance, Kubernetes-native, active-active replication, erasure coding  | GNU AGPL v3        | Simple deployment, excellent performance, widely adopted | Requires infrastructure setup for self-hosting        |
 | **Ceph**       | Unified storage (object, block, file), RADOS Gateway, data replication, tiering | LGPL v2.1          | Robust, scalable, self-healing architecture              | Complex setup and management                          |
 | **Storj**      | Decentralized, client-side encryption, S3 API, Veeam Ready                      | AGPL v3            | No vendor lock-in, eco-friendly, secure                  | Potential latency in decentralized model              |
-| **OpenIO**     | Grid-based, hybrid/multi-cloud, event-driven processing                         | AGPL v3            | Lightweight, flexible for diverse use cases              | Less community traction than MinIO or Ceph            |
+| **RustFS**     | S3-compatible distributed object storage                                       | Apache License 2.0 | Modern Rust implementation                               | Project maturity should be evaluated                 |
 | **Zenko**      | Multi-cloud data controller, S3 API, data orchestration                         | Apache License 2.0 | Ideal for multi-cloud, avoids vendor lock-in             | Setup complexity, limited adoption                    |
 | **SwiftStack** | Geo-distribution, S3 compatibility, OpenStack integration                       | Apache License 2.0 | Enterprise-ready, robust management tools                | Less focus on S3 compared to MinIO, OpenStack-centric |
 | **SeaweedFS**  | Object/file/POSIX storage, erasure coding, replication                          | Apache License 2.0 | Easy to deploy, good for small/medium setups             | Less mature S3 compatibility                          |
@@ -39,10 +38,8 @@ scalability, and community adoption.
 
 ## Implemented Service Files
 
-This repository includes Java service implementations for four S3-compatible storage systems (Ceph, Garage, MinIO,
-OxiCloud) and one data versioning platform (LakeFS). Each service handles common operations like bucket/repository
-management, file uploads, object retrieval, tagging/metadata, and deletion, with robust error handling, connection
-pooling, and retry logic. Below is a detailed overview of each implemented file.
+This repository includes Java service implementations for S3-compatible object storage systems. Each service handles
+common operations such as bucket management, file uploads, object retrieval, tagging/metadata, and deletion.
 
 ### CephApiService.java
 
@@ -74,23 +71,6 @@ pooling, and retry logic. Below is a detailed overview of each implemented file.
     - Throws `S3BuketException` for error handling.
         - Simplified versioning support (assumes versioning is not enabled by default).
 - **Use Case**: Ideal for self-hosted, lightweight, and geo-distributed storage setups.
-
-### LakeFSApiService.java
-
-- **Purpose**: Interfaces with LakeFS, a data versioning platform with a REST-based API, focusing on repository, branch,
-  and commit management.
-- **Key Features**:
-    - Supports repository operations (create, delete, list) and branch management (create, delete, list).
-    - Handles file operations (upload, retrieve, delete) with versioning via branches or commits.
-    - Provides commit, merge, revert, and diff operations for data versioning.
-    - Supports metadata-based object filtering with AND/OR conditions.
-    - Generates presigned URLs for object access.
-- **Implementation Details**:
-    - Uses `RestTemplate` with Basic Authentication, reflecting LakeFS’s HTTP-based API (not S3-native).
-    - Handles LakeFS-specific concepts like repositories, branches, and commits.
-    - Includes retry logic (3 attempts, 1-second delay) and validation for repository, branch, and object parameters.
-    - Throws `LakeFSObjectException` for error handling.
-- **Use Case**: Best for data versioning, reproducibility, and ML/AI workflows requiring Git-like control over data.
 
 ### AIStorApiService.java
 
@@ -137,7 +117,7 @@ pooling, and retry logic. Below is a detailed overview of each implemented file.
 - **Dependencies**:
     - AWS SDK for Java (`software.amazon.awssdk`) for Ceph, Garage, and OxiCloud.
     - MinIO Java SDK (`io.minio`) for MinIO.
-    - Spring Framework (`RestTemplate`, `MultipartFile`) for HTTP and file handling in LakeFS.
+    - Spring Framework (`MultipartFile`) for upload handling.
     - Apache Commons IO for stream utilities.
     - Lombok for logging (`@Slf4j`) and boilerplate reduction.
 - **Extensibility**:
@@ -163,8 +143,7 @@ pooling, and retry logic. Below is a detailed overview of each implemented file.
 
 ## Contributing
 
-Contributions are welcome! To add support for other S3-compatible solutions (e.g., SeaweedFS, Riak CS) or enhance LakeFS
-functionality:
+Contributions are welcome! To add support for other S3-compatible solutions (e.g., SeaweedFS or Riak CS):
 
 1. Create a new service class following the pattern of existing implementations.
 2. Ensure compatibility with `StorageConfig` and `FileStorage` models.

@@ -15,7 +15,7 @@
     </parent>
     <artifactId>object-storage-demo</artifactId>
     <name>object-storage-demo</name>
-    <description>Object storage POCs — MinIO, S3 and LakeFS adapter comparison</description>
+    <description>Object storage POCs — MinIO and S3-compatible adapter comparison</description>
     <packaging>pom</packaging>
     <modules>
         <module>01-object-storage-solutions</module>

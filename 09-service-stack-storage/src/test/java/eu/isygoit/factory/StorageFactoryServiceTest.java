@@ -26,16 +26,16 @@ class StorageFactoryServiceTest {
     private IObjectStorageService aiStorService;
 
     @Mock
-    private IObjectStorageService lakefsService;
+    private IObjectStorageService garageService;
 
     @Test
-    void testGetService_Minio() {
+    void testGetService_AiStor() {
         // Arrange
-        String beanName = "MinIOStorageService";
+        String beanName = "AIStorStorageService";
         when(beanFactory.getBean(beanName, IObjectStorageService.class)).thenReturn(aiStorService);
 
         // Act
-        IObjectStorageService result = storageFactoryService.getService(IEnumStorage.Types.AI_STOR_STORAGE);
+        IObjectStorageService result = storageFactoryService.getService(IEnumStorage.Types.AISTOR);
 
         // Assert
         assertNotNull(result);
@@ -44,17 +44,17 @@ class StorageFactoryServiceTest {
     }
 
     @Test
-    void testGetService_LakeFS() {
+    void testGetService_Garage() {
         // Arrange
-        String beanName = "LakeFSStorageService";
-        when(beanFactory.getBean(beanName, IObjectStorageService.class)).thenReturn(lakefsService);
+        String beanName = "GarageStorageService";
+        when(beanFactory.getBean(beanName, IObjectStorageService.class)).thenReturn(garageService);
 
         // Act
-        IObjectStorageService result = storageFactoryService.getService(IEnumStorage.Types.LAKEFS_STORAGE);
+        IObjectStorageService result = storageFactoryService.getService(IEnumStorage.Types.GARAGE);
 
         // Assert
         assertNotNull(result);
-        assertEquals(lakefsService, result);
+        assertEquals(garageService, result);
         verify(beanFactory, times(1)).getBean(beanName, IObjectStorageService.class);
     }
 }

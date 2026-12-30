@@ -6,6 +6,7 @@ import eu.isygoit.s3.api.IAWSS3ApiService;
 import eu.isygoit.s3.config.S3Config;
 import eu.isygoit.s3.object.FileStorage;
 import eu.isygoit.s3.object.MetaData;
+import eu.isygoit.s3.object.S3PresignedUrlOptions;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
 import org.springframework.util.CollectionUtils;
@@ -17,14 +18,17 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.apache.ApacheHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.*;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
-import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.model.*;
 
+import java.io.InputStream;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -57,22 +61,28 @@ public class S3BucketApiService implements IAWSS3ApiService {
     @Override
     public S3Client getConnection(S3Config config) {
         validateConfig(config);
-        return s3ClientMap.computeIfAbsent(config.getTenant(), k -> {
+        String clientKey = clientKey(config);
+        return s3ClientMap.computeIfAbsent(clientKey, k -> {
             try {
-                return S3Client.builder()
-                        .endpointOverride(URI.create(config.getUrl()))
+                S3ClientBuilder builder = S3Client.builder()
                         .credentialsProvider(StaticCredentialsProvider.create(
                                 AwsBasicCredentials.create(config.getUserName(), config.getPassword())))
-                        .region(Region.of(config.getRegion() != null ? config.getRegion() : "us-east-1"))
-                        .forcePathStyle(true)
-                        .build();
+                        .region(Region.of(StringUtils.hasText(config.getRegion())
+                                ? config.getRegion()
+                                : StringUtils.hasText(config.getDefaultRegion())
+                                ? config.getDefaultRegion() : "us-east-1"))
+                        .forcePathStyle(config.getForcePathStyle() == null || config.getForcePathStyle());
+                if (StringUtils.hasText(config.getUrl())) {
+                    builder.endpointOverride(URI.create(config.getUrl()));
+                }
+                return builder.build();
             } catch (IllegalArgumentException e) {
                 log.error("Invalid endpoint URL: {} for tenant: {}", config.getUrl(), config.getTenant(), e);
-                throw new S3BuketException("Invalid Ceph endpoint URL: " + config.getUrl(), e);
+                throw new S3BuketException("Invalid S3 endpoint URL: " + config.getUrl(), e);
             } catch (Exception e) {
                 if (e.getCause() instanceof UnknownHostException) {
                     log.error("DNS resolution failed for endpoint: {} for tenant: {}", config.getUrl(), config.getTenant(), e);
-                    throw new S3BuketException("Cannot resolve Ceph endpoint: " + config.getUrl(), e);
+                    throw new S3BuketException("Cannot resolve S3 endpoint: " + config.getUrl(), e);
                 }
                 log.error("Failed to create S3 client for tenant: {}, endpoint: {}", config.getTenant(), config.getUrl(), e);
                 throw new S3BuketException("Failed to initialize S3 client", e);
@@ -83,21 +93,51 @@ public class S3BucketApiService implements IAWSS3ApiService {
     @Override
     public void updateConnection(S3Config config) {
         validateConfig(config);
+        String clientKey = clientKey(config);
         try {
-            S3Client client = S3Client.builder()
-                    .endpointOverride(URI.create(config.getUrl()))
+            S3ClientBuilder builder = S3Client.builder()
                     .credentialsProvider(StaticCredentialsProvider.create(
                             AwsBasicCredentials.create(config.getUserName(), config.getPassword())))
-                    .region(Region.of(config.getRegion() != null ? config.getRegion() : "us-east-1"))
+                    .region(Region.of(StringUtils.hasText(config.getRegion())
+                            ? config.getRegion()
+                            : StringUtils.hasText(config.getDefaultRegion())
+                            ? config.getDefaultRegion() : "us-east-1"))
                     .httpClient(ApacheHttpClient.builder().build())
-                    .forcePathStyle(true)
-                    .build();
-            s3ClientMap.put(config.getTenant(), client);
+                    .forcePathStyle(config.getForcePathStyle() == null || config.getForcePathStyle());
+            if (StringUtils.hasText(config.getUrl())) {
+                builder.endpointOverride(URI.create(config.getUrl()));
+            }
+            S3Client client = builder.build();
+            S3Client previousClient = s3ClientMap.put(clientKey, client);
+            if (previousClient != null && previousClient != client) {
+                previousClient.close();
+            }
             log.info("Updated S3 connection for tenant: {}", config.getTenant());
         } catch (Exception e) {
             log.error("Failed to update S3 connection for tenant: {}", config.getTenant(), e);
             throw new S3BuketException("Failed to update S3 connection", e);
         }
+    }
+
+    /**
+     * Removes all cached S3 clients for a tenant across provider types.
+     *
+     * @param tenant the tenant whose cached clients should be closed
+     */
+    public void removeConnectionsForTenant(String tenant) {
+        if (!StringUtils.hasText(tenant)) {
+            throw new IllegalArgumentException("S3 tenant cannot be empty");
+        }
+        String tenantSuffix = ":" + tenant;
+        s3ClientMap.keySet().stream()
+                .filter(key -> key.endsWith(tenantSuffix))
+                .toList()
+                .forEach(key -> {
+                    S3Client client = s3ClientMap.remove(key);
+                    if (client != null) {
+                        client.close();
+                    }
+                });
     }
 
     @Override
@@ -175,30 +215,220 @@ public class S3BucketApiService implements IAWSS3ApiService {
 
     @Override
     public String getPresignedObjectUrl(S3Config config, String bucketName, String objectName) {
+        return getPresignedObjectUrl(config, bucketName, objectName, S3PresignedUrlOptions.builder()
+                .method(S3PresignedUrlOptions.Method.GET)
+                .expirationSeconds(Duration.ofHours(DEFAULT_PRESIGNED_URL_EXPIRY_HOURS).getSeconds())
+                .build());
+    }
+
+    @Override
+    public String getPresignedObjectUrl(S3Config config, String bucketName, String objectName,
+                                        S3PresignedUrlOptions options) {
         validateObjectParams(bucketName, objectName);
+        validatePresignedUrlOptions(options);
         return executeWithRetry(() -> {
             try {
-                S3Presigner presigner = S3Presigner.builder()
-                        .endpointOverride(URI.create(config.getUrl()))
+                S3Presigner.Builder presignerBuilder = S3Presigner.builder()
                         .credentialsProvider(StaticCredentialsProvider.create(
                                 AwsBasicCredentials.create(config.getUserName(), config.getPassword())))
-                        .region(Region.of(config.getRegion() != null ? config.getRegion() : "us-east-1"))
-                        .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
-                        .build();
-                GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
-                        .signatureDuration(Duration.ofHours(DEFAULT_PRESIGNED_URL_EXPIRY_HOURS))
-                        .getObjectRequest(GetObjectRequest.builder()
-                                .bucket(bucketName)
-                                .key(objectName)
-                                .build())
-                        .build();
-                PresignedGetObjectRequest presignedRequest = presigner.presignGetObject(presignRequest);
-                String url = presignedRequest.url().toString();
-                presigner.close();
-                return url;
+                        .region(Region.of(StringUtils.hasText(config.getRegion())
+                                ? config.getRegion()
+                                : StringUtils.hasText(config.getDefaultRegion())
+                                ? config.getDefaultRegion() : "us-east-1"))
+                        .serviceConfiguration(S3Configuration.builder()
+                                .pathStyleAccessEnabled(config.getForcePathStyle() == null
+                                        || config.getForcePathStyle()).build());
+                if (StringUtils.hasText(config.getUrl())) {
+                    presignerBuilder.endpointOverride(URI.create(config.getUrl()));
+                }
+                try (S3Presigner presigner = presignerBuilder.build()) {
+                    Duration signatureDuration = Duration.ofSeconds(options.getExpirationSeconds());
+                    switch (options.getMethod()) {
+                        case GET: {
+                            GetObjectRequest.Builder request = GetObjectRequest.builder()
+                                    .bucket(bucketName)
+                                    .key(objectName);
+                            if (StringUtils.hasText(options.getVersionId())) {
+                                request.versionId(options.getVersionId());
+                            }
+                            if (StringUtils.hasText(options.getResponseContentType())) {
+                                request.responseContentType(options.getResponseContentType());
+                            }
+                            if (StringUtils.hasText(options.getResponseContentDisposition())) {
+                                request.responseContentDisposition(options.getResponseContentDisposition());
+                            }
+                            return presigner.presignGetObject(GetObjectPresignRequest.builder()
+                                    .signatureDuration(signatureDuration)
+                                    .getObjectRequest(request.build())
+                                    .build()).url().toString();
+                        }
+                        case PUT: {
+                            PutObjectRequest.Builder request = PutObjectRequest.builder()
+                                    .bucket(bucketName)
+                                    .key(objectName);
+                            if (StringUtils.hasText(options.getContentType())) {
+                                request.contentType(options.getContentType());
+                            }
+                            return presigner.presignPutObject(PutObjectPresignRequest.builder()
+                                    .signatureDuration(signatureDuration)
+                                    .putObjectRequest(request.build())
+                                    .build()).url().toString();
+                        }
+                        case DELETE: {
+                            DeleteObjectRequest.Builder request = DeleteObjectRequest.builder()
+                                    .bucket(bucketName)
+                                    .key(objectName);
+                            if (StringUtils.hasText(options.getVersionId())) {
+                                request.versionId(options.getVersionId());
+                            }
+                            return presigner.presignDeleteObject(DeleteObjectPresignRequest.builder()
+                                    .signatureDuration(signatureDuration)
+                                    .deleteObjectRequest(request.build())
+                                    .build()).url().toString();
+                        }
+                        case HEAD: {
+                            HeadObjectRequest.Builder request = HeadObjectRequest.builder()
+                                    .bucket(bucketName)
+                                    .key(objectName);
+                            if (StringUtils.hasText(options.getVersionId())) {
+                                request.versionId(options.getVersionId());
+                            }
+                            return presigner.presignHeadObject(HeadObjectPresignRequest.builder()
+                                    .signatureDuration(signatureDuration)
+                                    .headObjectRequest(request.build())
+                                    .build()).url().toString();
+                        }
+                        default:
+                            throw new IllegalArgumentException("Unsupported S3 presigned URL method: "
+                                    + options.getMethod());
+                    }
+                }
             } catch (Exception e) {
                 throw new S3BuketException("Error generating presigned URL for: " + objectName, e);
             }
+        });
+    }
+
+    private void validatePresignedUrlOptions(S3PresignedUrlOptions options) {
+        if (options == null || options.getMethod() == null) {
+            throw new IllegalArgumentException("S3 presigned URL options and method are required");
+        }
+        if (options.getExpirationSeconds() < 1 || options.getExpirationSeconds() > 604_800L) {
+            throw new IllegalArgumentException("S3 presigned URL expiration must be between 1 and 604800 seconds");
+        }
+        if (options.getMethod() != S3PresignedUrlOptions.Method.PUT
+                && StringUtils.hasText(options.getContentType())) {
+            throw new IllegalArgumentException("Content type is only valid for presigned PUT URLs");
+        }
+        if (options.getMethod() != S3PresignedUrlOptions.Method.GET
+                && (StringUtils.hasText(options.getResponseContentType())
+                || StringUtils.hasText(options.getResponseContentDisposition()))) {
+            throw new IllegalArgumentException("Response overrides are only valid for presigned GET URLs");
+        }
+        if (options.getMethod() == S3PresignedUrlOptions.Method.PUT
+                && StringUtils.hasText(options.getVersionId())) {
+            throw new IllegalArgumentException("A version ID cannot be specified for presigned PUT URLs");
+        }
+    }
+
+    @Override
+    public String initiateMultipartUpload(S3Config config, String bucketName, String objectName) {
+        validateObjectParams(bucketName, objectName);
+        return executeWithRetry(() -> {
+            try {
+                return getConnection(config).createMultipartUpload(CreateMultipartUploadRequest.builder()
+                        .bucket(bucketName)
+                        .key(objectName)
+                        .build()).uploadId();
+            } catch (Exception e) {
+                throw new S3BuketException("Error initiating multipart upload for: " + objectName, e);
+            }
+        });
+    }
+
+    @Override
+    public String getPresignedUploadPartUrl(S3Config config, String bucketName, String objectName,
+                                            String uploadId, int partNumber, long expirationSeconds) {
+        validateObjectParams(bucketName, objectName);
+        if (!StringUtils.hasText(uploadId)) {
+            throw new IllegalArgumentException("Multipart upload ID is required");
+        }
+        if (partNumber < 1 || partNumber > 10000) {
+            throw new IllegalArgumentException("Multipart part number must be between 1 and 10000");
+        }
+        if (expirationSeconds < 1 || expirationSeconds > 604800L) {
+            throw new IllegalArgumentException("Presigned URL expiration must be between 1 and 604800 seconds");
+        }
+        try {
+            S3Presigner.Builder builder = S3Presigner.builder()
+                    .credentialsProvider(StaticCredentialsProvider.create(
+                            AwsBasicCredentials.create(config.getUserName(), config.getPassword())))
+                    .region(Region.of(StringUtils.hasText(config.getRegion())
+                            ? config.getRegion()
+                            : StringUtils.hasText(config.getDefaultRegion())
+                            ? config.getDefaultRegion() : "us-east-1"))
+                    .serviceConfiguration(S3Configuration.builder()
+                            .pathStyleAccessEnabled(config.getForcePathStyle() == null || config.getForcePathStyle())
+                            .build());
+            if (StringUtils.hasText(config.getUrl())) {
+                builder.endpointOverride(URI.create(config.getUrl()));
+            }
+            try (S3Presigner presigner = builder.build()) {
+                UploadPartRequest uploadPartRequest = UploadPartRequest.builder()
+                        .bucket(bucketName)
+                        .key(objectName)
+                        .uploadId(uploadId)
+                        .partNumber(partNumber)
+                        .build();
+                return presigner.presignUploadPart(UploadPartPresignRequest.builder()
+                        .signatureDuration(Duration.ofSeconds(expirationSeconds))
+                        .uploadPartRequest(uploadPartRequest)
+                        .build()).url().toString();
+            }
+        } catch (Exception e) {
+            throw new S3BuketException("Error generating multipart upload URL for: " + objectName, e);
+        }
+    }
+
+    @Override
+    public void completeMultipartUpload(S3Config config, String bucketName, String objectName,
+                                        String uploadId, List<CompletedPart> parts) {
+        validateObjectParams(bucketName, objectName);
+        if (!StringUtils.hasText(uploadId) || parts == null || parts.isEmpty()) {
+            throw new IllegalArgumentException("Multipart upload ID and at least one completed part are required");
+        }
+        executeWithRetry(() -> {
+            try {
+                getConnection(config).completeMultipartUpload(CompleteMultipartUploadRequest.builder()
+                        .bucket(bucketName)
+                        .key(objectName)
+                        .uploadId(uploadId)
+                        .multipartUpload(CompletedMultipartUpload.builder().parts(parts).build())
+                        .build());
+            } catch (Exception e) {
+                throw new S3BuketException("Error completing multipart upload for: " + objectName, e);
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public void abortMultipartUpload(S3Config config, String bucketName, String objectName, String uploadId) {
+        validateObjectParams(bucketName, objectName);
+        if (!StringUtils.hasText(uploadId)) {
+            throw new IllegalArgumentException("Multipart upload ID is required");
+        }
+        executeWithRetry(() -> {
+            try {
+                getConnection(config).abortMultipartUpload(AbortMultipartUploadRequest.builder()
+                        .bucket(bucketName)
+                        .key(objectName)
+                        .uploadId(uploadId)
+                        .build());
+            } catch (Exception e) {
+                throw new S3BuketException("Error aborting multipart upload for: " + objectName, e);
+            }
+            return null;
         });
     }
 
@@ -243,7 +473,8 @@ public class S3BucketApiService implements IAWSS3ApiService {
 
                     boolean accepted = condition == IEnumLogicalOperator.Types.AND
                             ? objectTags.entrySet().containsAll(tags.entrySet())
-                            : !Collections.disjoint(objectTags.values(), tags.values());
+                            : tags.entrySet().stream()
+                            .anyMatch(tag -> tag.getValue().equals(objectTags.get(tag.getKey())));
 
                     if (accepted) {
                         object.tags = objectTags.values().stream()
@@ -266,21 +497,31 @@ public class S3BucketApiService implements IAWSS3ApiService {
         return executeWithRetry(() -> {
             try {
                 S3Client client = getConnection(config);
-                ListObjectsV2Response response = client.listObjectsV2(ListObjectsV2Request.builder()
+                ListObjectsV2Request.Builder requestBuilder = ListObjectsV2Request.builder()
                         .bucket(bucketName)
-                        .build());
+                        .maxKeys(1000);
                 List<FileStorage> listFileStorage = new ArrayList<>();
-                for (S3Object object : response.contents()) {
-                    FileStorage fileObject = new FileStorage();
-                    fileObject.objectName = object.key();
-                    fileObject.size = object.size();
-                    fileObject.etag = object.eTag();
-                    fileObject.lastModified = object.lastModified().atZone(ZoneId.systemDefault());
-                    // OxiCloud may not return version IDs unless versioning is enabled
-                    fileObject.versionID = null; // Versioning not supported in this simplified implementation
-                    fileObject.currentVersion = true; // Simplified assumption
-                    listFileStorage.add(fileObject);
-                }
+                String continuationToken = null;
+                do {
+                    if (continuationToken != null) {
+                        requestBuilder.continuationToken(continuationToken);
+                    }
+                    ListObjectsV2Response response = client.listObjectsV2(requestBuilder.build());
+                    for (S3Object object : response.contents()) {
+                        FileStorage fileObject = new FileStorage();
+                        fileObject.objectName = object.key();
+                        fileObject.size = object.size();
+                        fileObject.etag = object.eTag();
+                        fileObject.lastModified = object.lastModified().atZone(ZoneId.systemDefault());
+                        fileObject.versionID = null;
+                        fileObject.currentVersion = true;
+                        listFileStorage.add(fileObject);
+                    }
+                    if (response.isTruncated() && !StringUtils.hasText(response.nextContinuationToken())) {
+                        throw new S3BuketException("S3 listing response was truncated without a continuation token");
+                    }
+                    continuationToken = response.isTruncated() ? response.nextContinuationToken() : null;
+                } while (continuationToken != null);
                 return listFileStorage;
             } catch (Exception e) {
                 throw new S3BuketException("Error listing objects in bucket: " + bucketName, e);
@@ -322,16 +563,19 @@ public class S3BucketApiService implements IAWSS3ApiService {
         executeWithRetry(() -> {
             try {
                 S3Client client = getConnection(config);
-                List<ObjectIdentifier> objectIdentifiers = objects.stream()
-                        .map(req -> ObjectIdentifier.builder().key(req.key()).build())
-                        .collect(Collectors.toList());
-                DeleteObjectsResponse response = client.deleteObjects(DeleteObjectsRequest.builder()
-                        .bucket(bucketName)
-                        .delete(Delete.builder().objects(objectIdentifiers).build())
-                        .build());
-                if (!response.errors().isEmpty()) {
-                    log.error("Errors occurred while deleting objects: {}", response.errors());
-                    throw new S3BuketException("Failed to delete some objects");
+                for (int offset = 0; offset < objects.size(); offset += 1000) {
+                    List<ObjectIdentifier> objectIdentifiers = objects.subList(offset, Math.min(offset + 1000, objects.size()))
+                            .stream()
+                            .map(req -> ObjectIdentifier.builder().key(req.key()).versionId(req.versionId()).build())
+                            .collect(Collectors.toList());
+                    DeleteObjectsResponse response = client.deleteObjects(DeleteObjectsRequest.builder()
+                            .bucket(bucketName)
+                            .delete(Delete.builder().objects(objectIdentifiers).build())
+                            .build());
+                    if (!response.errors().isEmpty()) {
+                        log.error("Errors occurred while deleting objects: {}", response.errors());
+                        throw new S3BuketException("Failed to delete some objects: " + response.errors());
+                    }
                 }
                 log.info("Deleted {} objects from bucket: {}", objects.size(), bucketName);
             } catch (Exception e) {
@@ -392,16 +636,21 @@ public class S3BucketApiService implements IAWSS3ApiService {
                         ? metaData.getPath() + "/" + metaData.getObjectName()
                         : metaData.getObjectName();
 
-                List<Tag> s3Tags = CollectionUtils.isEmpty(metaData.getTags()) ? null : metaData.getTags().entrySet().stream()
-                        .map(entry -> Tag.builder().key(entry.getKey()).value(entry.getValue()).build())
-                        .collect(Collectors.toList());
+                String taggingHeader = CollectionUtils.isEmpty(metaData.getTags()) ? null : metaData.getTags()
+                        .entrySet()
+                        .stream()
+                        .map(entry -> URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8)
+                                + "=" + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8))
+                        .collect(Collectors.joining("&"));
 
-                PutObjectResponse putResponse = client.putObject(PutObjectRequest.builder()
-                        .bucket(metaData.getBucketName())
-                        .key(fullPath)
-                        .contentType(metaData.getContentType() != null ? metaData.getContentType() : file.getContentType())
-                        .tagging(s3Tags != null ? Tagging.builder().tagSet(s3Tags).build() : null)
-                        .build(), RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+                try (InputStream inputStream = file.getInputStream()) {
+                    client.putObject(PutObjectRequest.builder()
+                            .bucket(metaData.getBucketName())
+                            .key(fullPath)
+                            .contentType(metaData.getContentType() != null ? metaData.getContentType() : file.getContentType())
+                            .tagging(taggingHeader)
+                            .build(), RequestBody.fromInputStream(inputStream, file.getSize()));
+                }
 
                 log.info("Uploaded file: {} to bucket: {}", fullPath, metaData.getBucketName());
 
@@ -506,11 +755,16 @@ public class S3BucketApiService implements IAWSS3ApiService {
 
     private void validateConfig(S3Config config) {
         if (config == null || !StringUtils.hasText(config.getTenant()) ||
-                !StringUtils.hasText(config.getUrl()) ||
+                (!StringUtils.hasText(config.getUrl())
+                        && config.getType() != eu.isygoit.enums.IEnumStorage.Types.AMAZON_S3) ||
                 !StringUtils.hasText(config.getUserName()) ||
                 !StringUtils.hasText(config.getPassword())) {
             throw new IllegalArgumentException("Invalid storage configuration");
         }
+    }
+
+    private String clientKey(S3Config config) {
+        return (config.getType() == null ? "UNKNOWN" : config.getType().name()) + ":" + config.getTenant();
     }
 
     private void validateBucketName(String bucketName) {

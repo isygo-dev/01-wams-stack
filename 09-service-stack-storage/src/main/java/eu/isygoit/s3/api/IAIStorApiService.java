@@ -4,6 +4,7 @@ import eu.isygoit.enums.IEnumLogicalOperator;
 import eu.isygoit.s3.config.S3Config;
 import eu.isygoit.s3.object.FileStorage;
 import eu.isygoit.s3.object.MetaData;
+import eu.isygoit.s3.object.S3PresignedUrlOptions;
 import io.minio.MinioClient;
 import io.minio.messages.Bucket;
 import io.minio.messages.DeleteObject;
@@ -88,6 +89,9 @@ public interface IAIStorApiService {
      * @return the presigned object url
      */
     String getPresignedObjectUrl(S3Config config, String bucketName, String objectName);
+
+    String getPresignedObjectUrl(S3Config config, String bucketName, String objectName,
+                                 S3PresignedUrlOptions options);
 
     /**
      * Delete object.

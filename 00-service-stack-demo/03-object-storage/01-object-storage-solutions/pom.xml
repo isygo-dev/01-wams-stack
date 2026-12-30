@@ -20,7 +20,7 @@
 
     <version>WS-1.0.261228-T0840</version>
     <name>poc-object-storage-solutions</name>
-    <description>POC: object storage adapter comparison — MinIO, AWS S3 and LakeFS</description>
+    <description>POC: object storage adapter comparison — MinIO and S3-compatible storage</description>
     <packaging>jar</packaging>
 
     <properties>
