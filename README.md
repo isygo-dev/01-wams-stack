@@ -110,7 +110,7 @@ credentials to resolve them.
 <settings>
     <servers>
         <server>
-            <id>isygo-it-github-01</id>
+            <id>isygo-it-github-01-wams-stack</id>
             <username>YOUR_GITHUB_USERNAME</username>
             <password>YOUR_GITHUB_TOKEN</password>
         </server>
@@ -118,7 +118,18 @@ credentials to resolve them.
 </settings>
 ```
 
-> The `<id>` must be exactly `isygo-it-github-01` to match the repository configuration.
+> The `<id>` must be exactly `isygo-it-github-01-wams-stack` to match the repository configuration.
+
+Outside this repository, also declare it in your `pom.xml`. Only release versions are published.
+
+```xml
+<repositories>
+    <repository>
+        <id>isygo-it-github-01-wams-stack</id>
+        <url>https://maven.pkg.github.com/isygo-dev/01-wams-stack</url>
+    </repository>
+</repositories>
+```
 
 ---
 
@@ -339,3 +350,9 @@ mvn clean deploy -DskipTests
 ## License
 
 Proprietary — Isygo-IT Services · https://isygo-it.eu
+## Use in your application
+
+### Access
+This repository's packages are read with a GitHub token. If the repository is private, ask its owner for read access first.
+
+For a web service, keep your main class in package `eu.isygoit`, extend `ServiceStarter` (from `service-stack-web`) and annotate it with `@SpringBootApplication`. The libraries are not auto-configured: add `@EntityScan`, `@EnableJpaRepositories`, `@EnableFeignClients` and `@ConfigurationPropertiesScan` according to the modules you use.
