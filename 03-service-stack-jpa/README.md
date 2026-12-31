@@ -1,6 +1,6 @@
 # Service Stack - JPA
 
-**Version**: `WS-1.0.261228-T0840`
+**Version**: `WS-1.0.261228-SNAPSHOT`
 
 A common library for the JPA implementation layer in Spring Boot microservices. It provides a set of base entities,
 repository interfaces, auditing utilities, and a dynamic query helper to standardize and accelerate development.

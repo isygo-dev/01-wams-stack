@@ -96,4 +96,10 @@
         <plugins>
         </plugins>
     </build>
+    <distributionManagement>
+        <repository>
+            <id>isygo-it-github-01-wams-stack</id>
+            <url>https://maven.pkg.github.com/isygo-dev/01-wams-stack</url>
+        </repository>
+    </distributionManagement>
 </project>
