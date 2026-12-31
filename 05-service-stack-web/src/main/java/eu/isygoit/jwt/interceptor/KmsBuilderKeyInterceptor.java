@@ -27,7 +27,7 @@ public class KmsBuilderKeyInterceptor implements RequestInterceptor {
             return;
         }
         if (serviceKey == null || serviceKey.isBlank()) {
-            log.error("app.kms.builder.service-key is not configured: KMS will refuse to build the token");
+            log.error("app.security.internal.token-builder-key is not configured: KMS will refuse to build the token");
             return;
         }
         requestTemplate.header(HEADER, serviceKey);

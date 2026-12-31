@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Bean;
 public class KmsBuilderKeyFeignConfig {
 
     @Bean
-    public RequestInterceptor kmsBuilderKeyInterceptor(@Value("${app.kms.builder.service-key:}") String serviceKey) {
+    public RequestInterceptor kmsBuilderKeyInterceptor(@Value("${app.security.internal.token-builder-key:}") String serviceKey) {
         return new KmsBuilderKeyInterceptor(serviceKey);
     }
 }

@@ -8,6 +8,8 @@ import eu.isygoit.exception.TokenInvalidException;
 import eu.isygoit.helper.HmacHelper;
 import eu.isygoit.helper.UrlHelper;
 import eu.isygoit.jwt.IJwtService;
+import eu.isygoit.jwt.JwtService;
+import eu.isygoit.jwt.interceptor.InternalApiKeys;
 import eu.isygoit.security.CustomAuthentification;
 import eu.isygoit.security.CustomUserDetails;
 import eu.isygoit.service.RequestContextService;
@@ -18,6 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.util.AntPathMatcher;
@@ -84,6 +87,9 @@ public abstract class AbstractJwtAuthFilter extends OncePerRequestFilter {
 
     @Value("${app.feign.shouldNotFilterKey:++SHOULD_NOT_FILTER$}")
     private String shouldNotFilterKey;
+
+    @Autowired(required = false)
+    private InternalApiKeys internalApiKeys;
 
     /**
      * Cache to avoid recomputing URI filtering rules.
@@ -176,6 +182,8 @@ public abstract class AbstractJwtAuthFilter extends OncePerRequestFilter {
 
             if (StringUtils.hasText(jwt)) {
                 processAuthenticatedRequest(request, response, filterChain, jwt);
+            } else if (isInternalKeyCall(request)) {
+                processInternalKeyRequest(request, response, filterChain);
             } else {
                 handleMissingToken(request, response, filterChain);
             }
@@ -199,6 +207,29 @@ public abstract class AbstractJwtAuthFilter extends OncePerRequestFilter {
     // =========================
     // Authenticated flow
     // =========================
+
+    private boolean isInternalKeyCall(HttpServletRequest request) {
+        return internalApiKeys != null
+                && internalApiKeys.accepts(request.getRequestURI(), request.getHeader(InternalApiKeys.HEADER));
+    }
+
+    private void processInternalKeyRequest(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain) throws ServletException, IOException {
+
+        String serviceId = request.getHeader(JwtService.X_SERVICE_ID);
+        setSecurityContext("root@" + TenantConstants.SUPER_TENANT_NAME, false);
+        requestContextService.setContext(RequestContextDto.builder()
+                .senderTenant(TenantConstants.SUPER_TENANT_NAME)
+                .senderUser("root")
+                .isAdmin(false)
+                .appOrigin(StringUtils.hasText(serviceId) ? serviceId : "application")
+                .ipOrigin(request.getRemoteAddr())
+                .build(), request);
+
+        filterChain.doFilter(request, response);
+    }
 
     private void processAuthenticatedRequest(
             HttpServletRequest request,
