@@ -59,7 +59,7 @@ jobs:
           settings="$RUNNER_TEMP/settings.xml"
           evaluate() { mvn -B -q -s "$settings" -N help:evaluate "-Dexpression=$1" -DforceStdout; }
 
-          if grep -rqE --include=pom.xml '>[^<]*-SNAPSHOT<' .; then
+          if grep -rqE --include=pom.xml '>(WS|WC|PLAN|WB|EDYRA)-[^<]*-SNAPSHOT<' .; then
             echo "SNAPSHOT version found: build only"
             mvn -B verify -DskipTests -s "$settings"
             exit 0
